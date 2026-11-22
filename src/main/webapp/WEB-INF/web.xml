@@ -28,9 +28,9 @@
         <session-timeout>30</session-timeout>
         <cookie-config>
             <http-only>true</http-only>
-            <!-- Set secure=true when using HTTPS in production -->
-            <secure>false</secure>
-            <same-site>Strict</same-site>
+            <!-- Secure aktif karena produksi selalu HTTPS (Cloudflare).
+                 Untuk dev via http://localhost: ubah ke false sementara. -->
+            <secure>true</secure>
         </cookie-config>
         <tracking-mode>COOKIE</tracking-mode>
     </session-config>

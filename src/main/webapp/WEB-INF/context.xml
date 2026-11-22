@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Context configuration for Tomcat -->
-<Context>
+<Context sessionCookieSecure="true" sessionCookieHttpOnly="true" useHttpOnly="true">
+
+    <!-- Cookie sesi: Secure + HttpOnly + SameSite=Lax (perbaikan pentest #47).
+         Catatan: untuk pengujian lokal via http://localhost, set
+         sessionCookieSecure="false" sementara, jika tidak browser menolak cookie. -->
+    <CookieProcessor className="org.apache.tomcat.util.http.Rfc6265CookieProcessor"
+                     sameSiteCookies="lax" />
 
     <!-- Database Resource -->
     <Resource name="jdbc/examoraDB"

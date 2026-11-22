@@ -1695,23 +1695,13 @@
         // WATERMARK OVERLAY - visible on screenshot
         // ============================================
         (function() {
-            const userName = '<%= ValidationUtil.sanitizeHtml(currentUser.getName()) %>';
-            const userId = '<%= currentUser.getId() %>';
+            <%-- Token watermark non-PII: tidak memuat nama, user ID, maupun IP klien.
+                 Hanya penanda acak yang berguna untuk menelusuri kebocoran screenshot. --%>
             <%
-                String realIp = request.getHeader("X-Forwarded-For");
-                if (realIp == null || realIp.isEmpty()) {
-                    realIp = request.getHeader("X-Real-IP");
-                }
-                if (realIp == null || realIp.isEmpty()) {
-                    realIp = request.getRemoteAddr();
-                }
-                // X-Forwarded-For can contain multiple IPs, take the first (client)
-                if (realIp != null && realIp.contains(",")) {
-                    realIp = realIp.split(",")[0].trim();
-                }
+                String examWatermarkToken = "EXATUY-" + Integer.toHexString(
+                        (session.getId() + ":" + System.nanoTime()).hashCode()).toUpperCase();
             %>
-            const userIp = '<%= realIp %>';
-            const userInfo = userName + ' | ID:' + userId + ' | ' + userIp;
+            const userInfo = '<%= examWatermarkToken %>';
 
             // Use canvas for a clean, lightweight watermark
             const canvas = document.createElement('canvas');
