@@ -260,6 +260,19 @@ Catatan operasional:
 
 ---
 
+## Kontribusi, Kode Etik & Keamanan
+
+| Dokumen | Isi |
+|---|---|
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Cara menyiapkan lingkungan, gaya kode, alur migrasi DB, checklist PR, dan proses review |
+| [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Standar perilaku kontributor (adaptasi Contributor Covenant 2.1), termasuk larangan membagikan data siswa |
+| [SECURITY.md](SECURITY.md) | Cara melaporkan kerentanan secara privat, cakupan, kontrol keamanan yang diterapkan, dan riwayat perbaikan |
+| [LICENSE](LICENSE) | MIT License |
+| [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) | Temuan QA & status perbaikan (F1–F12) |
+| [docs/PRD.md](docs/PRD.md) | PRD lengkap + Lampiran D (rekonsiliasi arsitektur Opsi A, skema, kontrak API, status #1–#31) |
+
+---
+
 ## License
 
 MIT License — dibuat oleh [Re-xist](https://github.com/Re-xist)
