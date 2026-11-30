@@ -35,9 +35,9 @@
     --hd-r3: 125px 10px 145px 12px / 12px 145px 10px 125px;
     --hd-r-pill: 160px 25px 150px 25px / 25px 150px 25px 160px;
 
-    --hd-font: 'Patrick Hand', 'Comic Sans MS', cursive, sans-serif;
-    --hd-font-head: 'Architects Daughter', 'Patrick Hand', cursive;
-    --hd-font-script: 'Caveat', 'Patrick Hand', cursive;
+    --hd-font: 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --hd-font-head: 'Architects Daughter', 'Nunito', 'Segoe UI', sans-serif;
+    --hd-font-script: 'Caveat', 'Nunito', cursive;
 }
 
 /* ============================================================
@@ -46,24 +46,30 @@
 
 body {
     font-family: var(--hd-font) !important;
-    font-size: 17px;
+    font-size: 16px;
+    line-height: 1.6;
     color: var(--hd-ink);
     background-color: var(--hd-paper) !important;
-    /* Tekstur kertas berbutir */
+    /* Tekstur kertas lembut */
     background-image:
-        radial-gradient(rgba(43,43,43,.035) 1px, transparent 1px),
-        radial-gradient(rgba(43,43,43,.025) 1px, transparent 1px);
+        radial-gradient(rgba(43,43,43,.025) 1px, transparent 1px),
+        radial-gradient(rgba(43,43,43,.018) 1px, transparent 1px);
     background-size: 22px 22px, 22px 22px;
     background-position: 0 0, 11px 11px;
-    letter-spacing: .2px;
 }
 
-h1, h2, h3, h4, h5, h6,
-.h1, .h2, .h3, .h4, .h5, .h6,
+h1, h2, h3,
+.h1, .h2, .h3,
 .display-1, .display-2, .display-3, .display-4, .display-5 {
     font-family: var(--hd-font-head) !important;
     color: var(--hd-ink) !important;
-    letter-spacing: .3px;
+    letter-spacing: .2px;
+}
+
+h4, h5, h6, .h4, .h5, .h6 {
+    font-family: var(--hd-font) !important;
+    font-weight: 700;
+    color: var(--hd-ink) !important;
 }
 
 /* Garis bawah ala stabilo/spidol */
@@ -775,15 +781,55 @@ nav.navbar {
 }
 
 /* ============================================================
-   13. AKSESIBILITAS
+   13. AKSESIBILITAS (Skip Link, Focus Visible, Reduced Motion)
    ============================================================ */
+
+.skip-link {
+    position: fixed;
+    top: -100px;
+    left: 16px;
+    z-index: 9999;
+    background: var(--hd-blue);
+    color: #fff !important;
+    font-family: var(--hd-font);
+    font-weight: 700;
+    padding: 0.6rem 1.1rem;
+    border: 2.5px solid var(--hd-ink);
+    border-radius: var(--hd-r-pill);
+    box-shadow: var(--hd-shadow);
+    text-decoration: none !important;
+    transition: top 0.15s ease;
+}
+
+.skip-link:focus {
+    top: 16px;
+    outline: 3px solid var(--hd-orange);
+    outline-offset: 2px;
+}
+
+a:focus-visible,
+button:focus-visible,
+.btn:focus-visible,
+.nav-link:focus-visible,
+[role="button"]:focus-visible,
+[tabindex]:focus-visible,
+.form-check-input:focus-visible {
+    outline: 3px solid var(--hd-blue) !important;
+    outline-offset: 2px !important;
+}
+
+.table,
+.stat-amount,
+.order-code {
+    font-variant-numeric: tabular-nums;
+}
 
 @media (prefers-reduced-motion: reduce) {
     .hd-sketch-in, .hd-float, .hd-pulse, .hd-spin-slow,
     .hd-underline::after, .hd-wobble:hover {
         animation: none !important;
     }
-    .card, .btn, .stat-card { transition: none !important; }
+    .card, .btn, .stat-card, .skip-link { transition: none !important; }
 }
 
 /* Cetak: hilangkan animasi & bayangan */
@@ -1077,68 +1123,23 @@ html body .testimonial-card {
 
 .card, .stat-card, .feature-card, .quiz-card,
 .quota-card, .presale-card, .invoice-card, .presensi-card {
-    animation: hd-card-in .5s cubic-bezier(.22,.9,.28,1) both;
+    animation: hd-card-in .32s cubic-bezier(.22,.9,.28,1) both;
 }
 
-.card:nth-of-type(2),  .stat-card:nth-of-type(2)  { animation-delay: .06s; }
-.card:nth-of-type(3),  .stat-card:nth-of-type(3)  { animation-delay: .12s; }
-.card:nth-of-type(4),  .stat-card:nth-of-type(4)  { animation-delay: .18s; }
-.card:nth-of-type(5),  .stat-card:nth-of-type(5)  { animation-delay: .24s; }
-.card:nth-of-type(6),  .stat-card:nth-of-type(6)  { animation-delay: .30s; }
-.card:nth-of-type(n+7)                            { animation-delay: .36s; }
-
-/* Tombol bergoyang saat ditekan */
+/* Efek tekan tombol yang halus tanpa goyangan berlebih */
 .btn:active,
 button:active {
-    animation: hd-jiggle .35s ease-in-out;
+    transform: translate(1px, 1px);
 }
 
-/* Ikon di dalam tombol & judul berputar pelan saat hover */
-.btn:hover > i,
-.card-header:hover > h6 > i {
-    animation: hd-spin-slow 1.4s linear;
-}
-
-/* Badge bergoyang pelan terus-menerus */
-.badge {
-    animation: hd-pulse 3.5s ease-in-out infinite;
-}
-
-/* Alert bergetar sekali saat muncul (menarik perhatian) */
-.alert {
-    animation: hd-shake .5s ease-in-out;
-}
-
-/* Baris tabel muncul berurutan */
+/* Baris tabel muncul lembut */
 @keyframes hd-row-in {
-    from { opacity: 0; transform: translateX(-8px) rotate(-.4deg); }
-    to   { opacity: 1; transform: translateX(0) rotate(0); }
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: translateY(0); }
 }
 
 tbody tr {
-    animation: hd-row-in .32s ease-out both;
-}
-
-tbody tr:nth-child(1)  { animation-delay: .02s; }
-tbody tr:nth-child(2)  { animation-delay: .05s; }
-tbody tr:nth-child(3)  { animation-delay: .08s; }
-tbody tr:nth-child(4)  { animation-delay: .11s; }
-tbody tr:nth-child(5)  { animation-delay: .14s; }
-tbody tr:nth-child(6)  { animation-delay: .17s; }
-tbody tr:nth-child(7)  { animation-delay: .20s; }
-tbody tr:nth-child(8)  { animation-delay: .23s; }
-tbody tr:nth-child(n+9) { animation-delay: .26s; }
-
-/* Ikon statistik mengapung */
-.stat-icon, .feature-icon {
-    animation: hd-float 5s ease-in-out infinite;
-}
-
-/* Emoji/ikon di judul halaman berdenyut */
-.page-header h1 > i,
-h1 > i, h2 > i {
-    display: inline-block;
-    animation: hd-pulse 3s ease-in-out infinite;
+    animation: hd-row-in .2s ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {

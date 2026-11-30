@@ -858,7 +858,7 @@
                 <div class="nav-arrow-indicator">
                     <span class="current-num" id="currentQNum">1</span> / <span id="totalQNum"><%= totalQuestions %></span>
                 </div>
-                <button type="button" class="nav-grid-toggle" id="gridToggleBtn" onclick="toggleQuestionNav()">
+                <button type="button" class="nav-grid-toggle" id="gridToggleBtn" onclick="toggleQuestionNav()" aria-label="Buka daftar nomor soal">
                     <i class="bi bi-grid-3x3-gap-fill"></i>
                 </button>
             </div>
@@ -954,10 +954,10 @@
     <!-- Image Zoom Lightbox Modal (P2 #24) -->
     <div class="img-zoom-backdrop" id="imageZoomModal" onclick="if (event.target === this) closeImageZoom();">
         <div class="img-zoom-toolbar">
-            <button type="button" onclick="adjustImageZoom(-0.25)" title="Perkecil"><i class="bi bi-zoom-out"></i></button>
-            <button type="button" onclick="resetImageZoom()" title="Reset 100%"><span id="zoomLevelLabel">100%</span></button>
-            <button type="button" onclick="adjustImageZoom(0.25)" title="Perbesar"><i class="bi bi-zoom-in"></i></button>
-            <button type="button" onclick="closeImageZoom()" title="Tutup"><i class="bi bi-x-lg"></i> Tutup</button>
+            <button type="button" onclick="adjustImageZoom(-0.25)" title="Perkecil" aria-label="Perkecil gambar"><i class="bi bi-zoom-out"></i></button>
+            <button type="button" onclick="resetImageZoom()" title="Reset 100%" aria-label="Reset ukuran gambar ke 100%"><span id="zoomLevelLabel">100%</span></button>
+            <button type="button" onclick="adjustImageZoom(0.25)" title="Perbesar" aria-label="Perbesar gambar"><i class="bi bi-zoom-in"></i></button>
+            <button type="button" onclick="closeImageZoom()" title="Tutup" aria-label="Tutup pratinjau gambar"><i class="bi bi-x-lg"></i> Tutup</button>
         </div>
         <div class="img-zoom-stage">
             <img id="zoomedImageEl" src="" alt="Preview Gambar Soal" oncontextmenu="return false;" ondragstart="return false;">
@@ -1256,13 +1256,13 @@
             if (data.imagePath) {
                 var imgSrc = '../' + escapeHtml(data.imagePath);
                 html += '<div class="mb-3 text-center">';
-                html += '<div class="question-image-wrap" onclick="openImageZoom(\'' + imgSrc.replace(/'/g, "\\'") + '\')" title="Klik untuk memperbesar gambar soal">';
-                html += '<img src="' + imgSrc + '" alt="Question Image" class="question-image" oncontextmenu="return false;" ondragstart="return false;">';
+                html += '<div class="question-image-wrap" role="button" tabindex="0" aria-label="Perbesar gambar soal" onclick="openImageZoom(\'' + imgSrc.replace(/'/g, "\\'") + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openImageZoom(\'' + imgSrc.replace(/'/g, "\\'") + '\');}" title="Klik untuk memperbesar gambar soal">';
+                html += '<img src="' + imgSrc + '" alt="Gambar ilustrasi soal" class="question-image" oncontextmenu="return false;" ondragstart="return false;">';
                 html += '<div class="question-image-hint"><i class="bi bi-zoom-in"></i> Klik gambar untuk perbesar</div>';
                 html += '</div></div>';
             }
 
-            html += '<div class="options">';
+            html += '<div class="options" role="radiogroup" aria-label="Pilihan jawaban">';
 
             var options = [
                 { letter: 'A', text: data.optionA },
@@ -1275,8 +1275,10 @@
                 var opt = options[i];
                 var isSelected = selectedAnswer === opt.letter;
                 html += '<div class="option-item' + (isSelected ? ' selected' : '') + '"';
+                html += ' role="radio" aria-checked="' + (isSelected ? 'true' : 'false') + '" tabindex="0"';
                 html += ' data-question="' + questionId + '" data-option="' + opt.letter + '"';
-                html += ' onclick="selectOption(' + questionId + ', \'' + opt.letter + '\', this)">';
+                html += ' onclick="selectOption(' + questionId + ', \'' + opt.letter + '\', this)"';
+                html += ' onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();selectOption(' + questionId + ', \'' + opt.letter + '\', this);}">';
                 html += '<span class="option-letter">' + opt.letter + '</span>';
                 html += '<span class="option-text">' + escapeHtml(opt.text) + '</span>';
                 html += '</div>';
@@ -1759,7 +1761,7 @@
             const overlay = document.createElement('div');
             overlay.id = 'screenshotBlocker';
             overlay.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:99999;background:rgba(0,0,0,0.95);display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff;font-family:sans-serif;';
-            overlay.innerHTML = '<div style="text-align:center;"><div style="font-size:80px;margin-bottom:20px;">🚫</div><h1 style="font-size:28px;margin-bottom:10px;color:#dc3545;">Screenshot Diblokir!</h1><p style="font-size:16px;opacity:0.8;">Menangkap layar selama ujian tidak diizinkan.<br>Aktivitas ini tercatat.</p></div>';
+            overlay.innerHTML = '<div style="text-align:center;"><div style="font-size:80px;margin-bottom:20px;">🚫</div><h2 style="font-size:28px;margin-bottom:10px;color:#dc3545;">Screenshot Diblokir!</h2><p style="font-size:16px;opacity:0.8;">Menangkap layar selama ujian tidak diizinkan.<br>Aktivitas ini tercatat.</p></div>';
             document.body.appendChild(overlay);
 
             // Log the attempt
@@ -1809,7 +1811,7 @@
                 debugger;
                 const end = performance.now();
                 if (end - start > 100 || devtools.opened) {
-                    document.body.innerHTML = '<div style="display:flex;justify-content:center;align-items:center;height:100vh;flex-direction:column;background:#f8f9fa;"><h1 style="color:#dc3545;">Akses Ditolak</h1><p>DevTools terdeteksi. Halaman ini akan ditutup.</p></div>';
+                    document.body.innerHTML = '<div style="display:flex;justify-content:center;align-items:center;height:100vh;flex-direction:column;background:#f8f9fa;"><h2 style="color:#dc3545;">Akses Ditolak</h2><p>DevTools terdeteksi. Halaman ini akan ditutup.</p></div>';
                     setTimeout(() => { window.close(); }, 1000);
                 }
             }

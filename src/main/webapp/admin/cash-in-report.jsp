@@ -73,13 +73,13 @@
             line-height: 1.2;
         }
         .cashin-stat-card.card-completed {
-            border-left: 5px solid #2ecc71 !important;
+            border-color: #2ecc71 !important;
         }
         .cashin-stat-card.card-pending {
-            border-left: 5px solid #f59e0b !important;
+            border-color: #f59e0b !important;
         }
         .cashin-stat-card.card-failed {
-            border-left: 5px solid #e74c3c !important;
+            border-color: #e74c3c !important;
         }
         .cashin-icon-box {
             width: 48px;
@@ -104,7 +104,7 @@
 <body>
     <%@ include file="sidebar.jsp" %>
 
-    <div class="main-content">
+    <main id="main-content" class="main-content">
         <!-- Page Header -->
         <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
             <div>
@@ -132,7 +132,10 @@
         <div class="row g-3 mb-4">
             <!-- Berhasil (completed) -->
             <div class="col-md-4">
-                <div class="card cashin-stat-card card-completed h-100" onclick="quickFilterStatus('completed')" title="Klik untuk filter transaksi Berhasil">
+                <div class="card cashin-stat-card card-completed h-100" role="button" tabindex="0"
+                     onclick="quickFilterStatus('completed')"
+                     onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();quickFilterStatus('completed');}"
+                     aria-label="Filter transaksi Berhasil">
                     <div class="card-body d-flex align-items-center justify-content-between gap-3">
                         <div>
                             <div class="text-muted small fw-bold text-uppercase mb-1">
@@ -142,8 +145,7 @@
                                 Rp <%= String.format("%,.0f", summary.getCompletedAmount()) %>
                             </div>
                             <div class="small text-muted mt-1">
-                                <strong><%= summary.getCompletedCount() %></strong> transaksi berhasil
-                                <span class="badge bg-success bg-opacity-10 text-success ms-1">completed</span>
+                                <strong><%= summary.getCompletedCount() %></strong> transaksi lunas
                             </div>
                         </div>
                         <div class="cashin-icon-box bg-success bg-opacity-10 text-success">
@@ -155,18 +157,20 @@
 
             <!-- Pending (pending) -->
             <div class="col-md-4">
-                <div class="card cashin-stat-card card-pending h-100" onclick="quickFilterStatus('pending')" title="Klik untuk filter transaksi Pending">
+                <div class="card cashin-stat-card card-pending h-100" role="button" tabindex="0"
+                     onclick="quickFilterStatus('pending')"
+                     onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();quickFilterStatus('pending');}"
+                     aria-label="Filter transaksi Menunggu Pembayaran">
                     <div class="card-body d-flex align-items-center justify-content-between gap-3">
                         <div>
                             <div class="text-muted small fw-bold text-uppercase mb-1">
-                                <i class="bi bi-hourglass-split text-warning me-1"></i>Tagihan Pending
+                                <i class="bi bi-hourglass-split text-warning me-1"></i>Tagihan Menunggu
                             </div>
                             <div class="stat-amount text-warning">
                                 Rp <%= String.format("%,.0f", summary.getPendingAmount()) %>
                             </div>
                             <div class="small text-muted mt-1">
                                 <strong><%= summary.getPendingCount() %></strong> transaksi menunggu
-                                <span class="badge bg-warning bg-opacity-10 text-dark ms-1">pending</span>
                             </div>
                         </div>
                         <div class="cashin-icon-box bg-warning bg-opacity-10 text-warning">
@@ -178,7 +182,10 @@
 
             <!-- Gagal (failed) -->
             <div class="col-md-4">
-                <div class="card cashin-stat-card card-failed h-100" onclick="quickFilterStatus('failed')" title="Klik untuk filter transaksi Gagal">
+                <div class="card cashin-stat-card card-failed h-100" role="button" tabindex="0"
+                     onclick="quickFilterStatus('failed')"
+                     onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();quickFilterStatus('failed');}"
+                     aria-label="Filter transaksi Gagal">
                     <div class="card-body d-flex align-items-center justify-content-between gap-3">
                         <div>
                             <div class="text-muted small fw-bold text-uppercase mb-1">
@@ -189,7 +196,6 @@
                             </div>
                             <div class="small text-muted mt-1">
                                 <strong><%= summary.getFailedCount() %></strong> transaksi gagal/kedaluwarsa
-                                <span class="badge bg-danger bg-opacity-10 text-danger ms-1">failed</span>
                             </div>
                         </div>
                         <div class="cashin-icon-box bg-danger bg-opacity-10 text-danger">
@@ -344,7 +350,7 @@
                 <% } %>
             </div>
         </div>
-    </div>
+    </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>

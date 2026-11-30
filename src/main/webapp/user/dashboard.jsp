@@ -78,7 +78,7 @@
     <%@ include file="navbar.jspf" %>
 
     <!-- Main Content -->
-    <div class="container py-4">
+    <main id="main-content" class="container py-4">
         <% if (success != null) { %>
         <div class="alert alert-success alert-dismissible fade show">
             <i class="bi bi-check-circle me-2"></i><%= ValidationUtil.sanitizeHtml(success) %>
@@ -106,7 +106,7 @@
             <div class="card-body py-4">
                 <div class="row align-items-center">
                     <div class="col-md-8">
-                        <h2 class="mb-2">Selamat Datang, <%= ValidationUtil.sanitizeHtml(currentUser.getName()) %>!</h2>
+                        <h1 class="h2 mb-2 text-white">Selamat Datang, <%= ValidationUtil.sanitizeHtml(currentUser.getName()) %>!</h1>
                         <p class="mb-0 opacity-75">Siap untuk memulai ujian? Pilih quiz yang tersedia di bawah ini.</p>
                     </div>
                     <div class="col-md-4 text-end">
@@ -338,7 +338,7 @@
             <% } %>
         </div>
         <% } %>
-    </div>
+    </main>
 
     <!-- Footer -->
     <footer class="bg-light py-3 mt-auto">
