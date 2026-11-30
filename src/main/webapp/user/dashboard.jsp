@@ -37,6 +37,13 @@
     String quotaError = (String) session.getAttribute("flashError");
     if (quotaError != null) { session.removeAttribute("flashError"); }
 
+    String testimonialError =
+        (String) session.getAttribute("flashTestimonialError");
+
+    if (testimonialError != null) {
+        session.removeAttribute("flashTestimonialError");
+    }
+
     // Check if chat is enabled
     boolean chatEnabled = new SettingsDAO().isChatEnabled();
 
@@ -91,6 +98,15 @@
             <i class="bi bi-wallet2 me-2"></i><%= ValidationUtil.sanitizeHtml(quotaError) %>
             <a href="PaymentSettingsServlet?action=checkout" class="alert-link ms-1">Beli paket kuota</a>
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <% } %>
+
+        <% if (testimonialError != null) { %>
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="bi bi-exclamation-triangle me-2"></i>
+            <%= ValidationUtil.sanitizeHtml(testimonialError) %>
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
         </div>
         <% } %>
 
@@ -340,13 +356,6 @@
         <% } %>
     </div>
 
-    <!-- Footer -->
-    <footer class="bg-light py-3 mt-auto">
-        <div class="container text-center">
-            <span class="text-muted">&copy; 2026 Exatuy. All rights reserved.</span>
-        </div>
-    </footer>
-
     <!-- Start Quiz Confirmation Modal -->
     <div class="modal fade" id="startQuizModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
@@ -404,6 +413,86 @@
             </div>
         </div>
     </div>
+
+    <!-- Testimonial Form -->
+    <div class="container py-4">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <div class="mb-3">
+                    <h4 class="fw-bold">
+                        <i class="bi bi-chat-heart text-danger me-2"></i>
+                        Bagikan Pengalamanmu!
+                    </h4>
+                    <p class="text-muted mb-0">
+                        Ceritakan pengalamanmu menggunakan Exatuy.
+                        Ulasanmu dapat membantu siswa lainnya.
+                    </p>
+                </div>
+
+                <form method="post"
+                    action="<%= request.getContextPath() %>/TestimonialServlet">
+
+                    <input type="hidden" name="csrfToken"
+                        value="<%= session.getAttribute("csrfToken") %>">
+
+                    <input type="hidden" name="action" value="submit">
+
+                    <div class="mb-3">
+                        <label for="rating" class="form-label fw-semibold">
+                            Berikan Rating
+                        </label>
+
+                        <select class="form-select" id="rating"
+                                name="rating" required>
+                            <option value="">Pilih rating</option>
+                            <option value="5">★★★★★ - Sangat Baik</option>
+                            <option value="4">★★★★ - Baik</option>
+                            <option value="3">★★★ - Cukup</option>
+                            <option value="2">★★ - Kurang</option>
+                            <option value="1">★ - Sangat Kurang</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="content" class="form-label fw-semibold">
+                            Ceritakan Pengalamanmu
+                        </label>
+
+                        <textarea class="form-control"
+                                id="content"
+                                name="content"
+                                rows="4"
+                                maxlength="1000"
+                                placeholder="Apa pendapatmu tentang pengalaman belajar di Exatuy?"
+                                required></textarea>
+
+                        <div class="form-text">
+                            Maksimal 1.000 karakter.
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-danger px-4">
+                        <i class="bi bi-send me-2"></i>
+                        Kirim Ulasan
+                    </button>
+                </form>
+
+                <div class="alert alert-info mt-3 mb-0 small">
+                    <i class="bi bi-info-circle me-2"></i>
+                    Ulasan akan diperiksa oleh admin sebelum ditampilkan
+                    di halaman utama Exatuy.
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- End Testimonial Form -->
+
+    <!-- Footer -->
+    <footer class="bg-light py-3 mt-auto">
+        <div class="container text-center">
+            <span class="text-muted">&copy; 2026 Exatuy. All rights reserved.</span>
+        </div>
+    </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
