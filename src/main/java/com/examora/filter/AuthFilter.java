@@ -16,7 +16,8 @@ import java.io.IOException;
 public class AuthFilter implements Filter {
 
     private static final String[] PUBLIC_PATHS = {
-            "/", "/index.jsp", "/login", "/register", "/LoginServlet", "/RegisterServlet",
+            "/", "/index.jsp", "/PublicTestimonialsServlet",
+            "/login", "/register", "/LoginServlet", "/RegisterServlet",
             // Health-check untuk uptime monitor (PRD #21) — tanpa data sensitif.
             "/health", "/api/v1/health",
             // Webhook gerbang pembayaran: tanpa sesi, diverifikasi lewat X-Webhook-Token.

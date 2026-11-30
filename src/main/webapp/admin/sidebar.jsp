@@ -116,6 +116,11 @@
                 <i class="bi bi-megaphone-fill"></i>Information Board
             </a>
         </li>
+        <li>
+            <a href="../TestimonialServlet" <%= requestURI.contains("TestimonialServlet") ? "class=\"active\"" : "" %>>
+                <i class="bi bi-chat-square-heart"></i>Kelola Testimonial
+            </a>
+        </li>
         <li><hr class="sidebar-divider bg-white opacity-25 my-2"></li>
         <li>
             <a href="../AdminServlet?action=settings" <%= requestURI.contains("AdminServlet") && queryString != null && queryString.contains("settings") ? "class=\"active\"" : "" %>>

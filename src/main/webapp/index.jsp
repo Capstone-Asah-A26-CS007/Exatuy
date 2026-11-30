@@ -520,6 +520,70 @@
             flex-shrink: 0;
         }
 
+        /* ===== TESTIMONIALS SECTION ===== */
+        .testimonials {
+            padding: 6rem 0;
+            background: var(--light);
+        }
+
+        .testimonial-card {
+            height: 100%;
+            padding: 2rem;
+            background: var(--white);
+            border: 1px solid #e2e8f0;
+            border-radius: 1.25rem;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .testimonial-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .testimonial-rating {
+            color: #f59e0b;
+            font-size: 1.1rem;
+            letter-spacing: 0.15rem;
+        }
+
+        .testimonial-content {
+            color: var(--gray);
+            font-size: 0.95rem;
+            line-height: 1.8;
+            overflow-wrap: anywhere;
+            min-height: 100px;
+        }
+
+        .testimonial-author {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+        }
+
+        .testimonial-avatar {
+            width: 42px;
+            height: 42px;
+            min-width: 42px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+            font-size: 1.25rem;
+        }
+
+        .testimonial-author h6 {
+            color: var(--dark);
+            font-weight: 700;
+        }
+
+        .testimonial-author small {
+            color: var(--gray);
+        }
+
         /* ===== STATS SECTION ===== */
         .stats {
             padding: 6rem 0;
@@ -978,6 +1042,10 @@
             </div>
         </div>
     </section>
+
+    <!-- Testimonials Section -->
+    <jsp:include page="/PublicTestimonialsServlet" />
+    <!-- End Testimonials Section -->
 
     <!-- Stats Section -->
     <section class="stats">
