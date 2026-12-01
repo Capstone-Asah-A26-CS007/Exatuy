@@ -116,7 +116,7 @@
 
                 <% if (_navFiles) { %>
                 <li class="nav-item">
-                    <a class="nav-link" href="<%= _navCtx %>/user/files.jsp"><i class="bi bi-folder me-1"></i>Files</a>
+                    <a class="nav-link" href="<%= _navCtx %>/FileManagementServlet"><i class="bi bi-folder me-1"></i>Files</a>
                 </li>
                 <% } %>
 
