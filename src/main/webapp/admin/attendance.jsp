@@ -100,6 +100,11 @@
                                 <td><%= ValidationUtil.sanitizeHtml(attSession.getSessionName()) %></td>
                                 <td>
                                     <span class="badge bg-dark font-monospace"><%= ValidationUtil.sanitizeHtml(attSession.getSessionCode()) %></span>
+                                    <button type="button" class="btn btn-sm btn-outline-dark ms-1"
+                                            title="Tampilkan QR kode sesi (untuk proyektor / dipindai siswa)"
+                                            onclick="showSessionQr('<%= ValidationUtil.sanitizeHtml(attSession.getSessionCode()) %>', '<%= ValidationUtil.sanitizeHtml(attSession.getSessionName()).replace("'", "") %>')">
+                                        <i class="bi bi-qr-code"></i>
+                                    </button>
                                 </td>
                                 <td><%= dateFormat.format(attSession.getSessionDate()) %></td>
                                 <td>
@@ -361,6 +366,44 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/vendor/qrcode.min.js"></script>
+<script>
+    // QR kode sesi presensi: isinya tautan langsung ke halaman absen siswa
+    // (bukan sekadar teks kode) supaya memindai QR = membuka form yang sudah terisi.
+    function showSessionQr(code, name) {
+        var link = window.location.origin + '<%= request.getContextPath() %>'
+                 + '/user/attendance.jsp?code=' + encodeURIComponent(code);
+        var holder = document.getElementById('qrCanvas');
+        holder.innerHTML = '';
+        if (window.QRCode) {
+            new QRCode(holder, { text: link, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+        } else {
+            holder.textContent = 'QR tidak dapat dirender — gunakan tautan di bawah.';
+        }
+        document.getElementById('qrCodeLabel').textContent = code + ' — ' + name;
+        document.getElementById('qrLink').textContent = link;
+        new bootstrap.Modal(document.getElementById('qrModal')).show();
+    }
+</script>
+<div class="modal fade" id="qrModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header py-2">
+                <h6 class="modal-title mb-0"><i class="bi bi-qr-code me-1"></i>QR Kode Sesi</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body text-center py-3">
+                <div id="qrCanvas" class="d-inline-block bg-white p-2 border rounded"></div>
+                <p class="mt-2 mb-1 fw-semibold font-monospace" id="qrCodeLabel"></p>
+                <p class="small text-muted text-break mb-0" id="qrLink"></p>
+                <p class="small text-muted mt-2 mb-0">
+                    Siswa memindai QR ini (atau membuka tautannya) — kode sesi terisi otomatis,
+                    lalu tekan <strong>Absen Sekarang</strong>.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
     <script>
         const csrfToken = '<%= csrfToken %>';
 

@@ -105,11 +105,18 @@
                         <h4 class="mb-3">Masukkan Kode Sesi</h4>
                         <p class="text-muted mb-4">Masukkan 6 karakter kode absensi yang diberikan oleh admin/pengajar</p>
 
+                        <%-- Prefill kode sesi bila siswa datang lewat QR: /user/attendance.jsp?code=XXXXXX --%>
+                        <%
+                            String prefillCode = request.getParameter("code");
+                            prefillCode = prefillCode == null ? "" : prefillCode.replaceAll("[^A-Za-z0-9]", "").toUpperCase();
+                            if (prefillCode.length() > 6) { prefillCode = prefillCode.substring(0, 6); }
+                        %>
                         <form id="attendanceForm">
                             <input type="hidden" name="csrfToken" id="csrfToken" value="<%= session.getAttribute("csrfToken") %>">
                             <div class="mb-4">
                                 <input type="text" class="form-control form-control-lg text-center font-monospace"
                                        name="sessionCode" id="sessionCode" maxlength="6"
+                                       value="<%= prefillCode %>"
                                        placeholder="XXXXXX" style="text-transform: uppercase; letter-spacing: 0.5em;"
                                        autocomplete="off" required>
                             </div>

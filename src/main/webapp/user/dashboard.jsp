@@ -203,13 +203,16 @@
                 Submission sub = userSubmissions != null ? userSubmissions.get(quiz.getId()) : null;
                 boolean hasSubmitted = sub != null && sub.isCompleted();
                 boolean isTimeout = sub != null && sub.isTimeout();
+                boolean inProgress = sub != null && sub.isInProgress();
             %>
             <div class="col-md-6 col-lg-4">
                 <div class="card h-100 quiz-card">
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-start mb-2">
                             <h5 class="card-title mb-0"><%= ValidationUtil.sanitizeHtml(quiz.getTitle()) %></h5>
-                            <% if (isTimeout) { %>
+                            <% if (inProgress) { %>
+                            <span class="badge bg-info text-dark"><i class="bi bi-hourglass-split me-1"></i>Sedang dikerjakan</span>
+                            <% } else if (isTimeout) { %>
                             <span class="badge bg-warning text-dark"><i class="bi bi-clock-history me-1"></i>Waktu Habis</span>
                             <% } else if (hasSubmitted) { %>
                             <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Selesai</span>
@@ -217,6 +220,16 @@
                             <span class="badge bg-primary"><i class="bi bi-play-circle me-1"></i>Tersedia</span>
                             <% } %>
                         </div>
+                        <% if (inProgress) { %>
+                        <div class="alert alert-info small py-2 mb-3">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Ujian ini belum kamu selesaikan. Sisa waktu mengikuti timer server.
+                            <a href="ExamServlet?action=start&amp;quizId=<%= quiz.getId() %>"
+                               class="btn btn-sm btn-info ms-1 mt-1">
+                                <i class="bi bi-play-fill me-1"></i>Lanjutkan Ujian
+                            </a>
+                        </div>
+                        <% } %>
                         <p class="card-text text-muted small mb-3">
                             <%= ValidationUtil.sanitizeHtml(quiz.getDescription() != null && quiz.getDescription().length() > 80 ?
                                 quiz.getDescription().substring(0, 80) + "..." : (quiz.getDescription() != null ? quiz.getDescription() : "Tidak ada deskripsi")) %>
