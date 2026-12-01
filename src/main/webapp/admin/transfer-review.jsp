@@ -24,17 +24,21 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
     <link href="../assets/css/style.css" rel="stylesheet">
-    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg?v=3">
+    <link href="../assets/css/handdrawn.css" rel="stylesheet">
 </head>
 <body>
     <%@ include file="sidebar.jsp" %>
 
     <div class="main-content">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <div>
-                <h1 class="h3 mb-0">Konfirmasi Transfer</h1>
-                <p class="text-muted mb-0">Setujui atau tolak pembayaran transfer manual siswa.</p>
-            </div>
+        <div class="mb-4">
+            <h1 class="h3 mb-0">Konfirmasi Transfer</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="../AdminServlet?action=dashboard">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="../PaymentSettingsServlet">Pembayaran Online</a></li>
+                    <li class="breadcrumb-item active">Konfirmasi Transfer</li>
+                </ol>
+            </nav>
         </div>
 
         <% if (success != null) { %>
