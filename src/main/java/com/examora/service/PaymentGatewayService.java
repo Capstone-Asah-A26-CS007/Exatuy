@@ -309,7 +309,9 @@ public class PaymentGatewayService {
         try {
             String apiKey = CryptoUtil.decrypt(setting.getSumopodApiKeyEnc());
 
-            HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+            HttpClient client = HttpClient.newBuilder()
+                    .version(HttpClient.Version.HTTP_1_1)   // hindari h2c upgrade (body hilang)
+                    .connectTimeout(Duration.ofSeconds(5)).build();
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(gatewayBaseUrl(System.getenv("SUMOPOD_BASE_URL"), setting.isLiveMode()) + "/payments"))
                     .timeout(Duration.ofSeconds(12))

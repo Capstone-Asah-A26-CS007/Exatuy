@@ -432,3 +432,72 @@ berjalan masih build lama: 0 dari penanda perubahan baru ditemukan di HTML live.
 Jadi UI **belum** ter-update di produksi sampai `examora.war` root diganti dan
 container Tomcat dibangun ulang.
 
+---
+
+## 8. Putaran ketiga — temuan integrasi AI (setelah PR #15–#17)
+
+### F13 (P1, sudah diperbaiki Martin) — `AiServlet` selalu fallback: body POST hilang
+
+**Gejala.** Semua `POST /AiServlet` (`action=chat|explain|sentiment`) mengembalikan
+`{"available": false, "fallback": true}` — UI akan selalu menampilkan teks fallback.
+
+**Bukti.**
+
+```
+Tomcat    : AiServlet.handleChat    | HTTP 422 {"detail":[{"type":"missing","loc":["body"],"msg":"Field required","input":null}]}
+Tomcat    : AiServlet.handleExplain | HTTP 422 (sama)
+ai-service: 172.21.0.4 "POST /api/ai/chat"    422   ← dari container Tomcat (JVM)
+ai-service: 172.21.0.1 "POST /api/ai/chat"    200   ← dari host, payload sama
+ai-service: 172.21.0.4 "POST /api/ai/chat"    200   ← curl DARI container Tomcat
+GET /health dari container Tomcat → 200 (karena itu /health melaporkan ai: true)
+```
+
+Jaringan normal dan payload yang sama berhasil via `curl`; hanya request dari **JVM**
+yang kehilangan body.
+
+**Akar masalah.** `java.net.http.HttpClient` versi default mencoba **HTTP/2** dan untuk
+koneksi cleartext mengirim *h2c upgrade*; uvicorn/httptools men-drop body pada upgrade
+itu sehingga FastAPI melihat POST tanpa body (422 `loc:["body"]`).
+
+Dibuktikan probe minimal di dalam container Tomcat:
+
+| Variasi | Hasil |
+|---|---|
+| A. `HttpClient` default (HTTP/2) | **422** body hilang |
+| B. `version(HTTP_1_1)` | 200 |
+| C. HTTP/1.1 + Accept-Encoding + User-Agent | 200 |
+| D. HTTP/1.1 tanpa `charset` | 200 |
+| E. HTTP/1.1 + `ofByteArray` | 200 |
+
+**Perbaikan.** `AiServiceClient` & `PaymentGatewayService` membuat `HttpClient` dengan
+`.version(HttpClient.Version.HTTP_1_1)` + komentar alasan.
+
+**Verifikasi live setelah perbaikan:**
+
+```
+POST /AiServlet action=chat    → 200 available:true intent:tanya_materi routed_to:rag_tutor,
+                                 jawaban nyata dari materi (penyebut disamakan lewat KPK)
+POST /AiServlet action=explain → 200 available:true, 3 sumber RAG
+GET  /health                   → ok (db ok, ai_service reachable)
+```
+
+**Pelajaran.** `AiServletTest` lulus meski bug ini ada karena HTTP client di-mock;
+integrasi HTTP antar-container wajib diuji dengan request nyata.
+
+### Status temuan review pada iterasi ini
+
+| Temuan | Status |
+|---|---|
+| F1, F2, F3, F5, F8, F9, F11, F12 | sudah diperbaiki tim (PR #5–#17) |
+| **F4** CSV formula injection (`CashInReportServlet.escapeCSV`) | **belum** — guard `= + - @` belum ada |
+| **F6** encode `selectedAnswer` (`take-exam.jsp`) | **belum** — masih concat, bukan `URLSearchParams` |
+| **F7** pesan error mentah (`PaymentSettingsServlet`) | **belum** |
+| **F13** HTTP client versi default | **diperbaiki Martin** |
+
+### Perlu diverifikasi keamanannya (fitur baru)
+
+- `FileManagementServlet` (unduh berkas): pastikan resolusi path memakai *canonical path*
+  sehingga `../` tidak bisa keluar dari `uploads/`.
+- `PublicTestimonialsServlet` (POST publik tanpa login): pastikan ada rate limit dan
+  validasi panjang untuk mencegah spam.
+

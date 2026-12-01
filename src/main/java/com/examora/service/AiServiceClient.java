@@ -52,7 +52,12 @@ public class AiServiceClient {
     public AiServiceClient(String baseUrl, Duration timeout) {
         this.baseUrl = normalizeBaseUrl(baseUrl);
         this.timeout = timeout;
+        // WAJIB HTTP/1.1 untuk panggilan cleartext ke AI service (uvicorn/httptools).
+        // Dengan versi default (HTTP/2 / h2c upgrade) uvicorn menerima request
+        // POST tanpa body sehingga FastAPI menjawab 422 "Field required: body".
+        // Terbukti lewat probe di dalam container: default -> 422, HTTP_1_1 -> 200.
         this.http = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofSeconds(3))
                 .build();
         this.gson = new Gson();
