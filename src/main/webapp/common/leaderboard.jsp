@@ -256,7 +256,7 @@
         </div>
 
         <% if (error != null) { %>
-        <div class="alert alert-danger">
+        <div class="alert alert-danger text-break" style="word-break: break-word;">
             <i class="bi bi-exclamation-triangle me-2"></i><%= ValidationUtil.sanitizeHtml(error) %>
         </div>
         <% } %>

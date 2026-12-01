@@ -199,8 +199,20 @@ public class LeaderboardServlet extends HttpServlet {
             request.getRequestDispatcher("/common/leaderboard.jsp").forward(request, response);
 
         } catch (Exception e) {
-            e.printStackTrace();
-            request.setAttribute("error", "Gagal memuat data leaderboard: " + e.getMessage());
+            // Jangan tampilkan detail teknis (URL internal penyedia data) ke pengguna.
+            // Detail tetap dicatat di log server untuk diagnosis.
+            System.err.println("Leaderboard: gagal memuat data eksternal -> "
+                    + e.getClass().getSimpleName() + ": " + e.getMessage());
+            request.setAttribute("error",
+                    "Data peringkat belum dapat dimuat saat ini. Silakan coba beberapa saat lagi, "
+                    + "atau minta pengajar memeriksa sumber data.");
+            request.setAttribute("rows", new java.util.ArrayList<Map<String, String>>());
+            request.setAttribute("headers", new java.util.ArrayList<String>());
+            request.setAttribute("totalRows", 0);
+            request.setAttribute("unmatchedCount", 0);
+            request.setAttribute("fetchedAt", new Date());
+            request.setAttribute("cacheTtlMin", (int) (CACHE_TTL / 60000));
+            request.setAttribute("tags", new java.util.ArrayList<String>());
             request.getRequestDispatcher("/common/leaderboard.jsp").forward(request, response);
         }
     }

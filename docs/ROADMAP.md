@@ -46,8 +46,8 @@ Keterangan usaha: **S** = ≤ 1 hari, **M** = 1–3 hari, **L** = > 3 hari.
 
 | # | Item | Alasan | Usaha |
 |---|---|---|---|
-| D1 | **Backup DB terjadwal + retensi + uji restore** | Backup saat ini manual | S |
-| D2 | **Reset data demo yang aman** | Perlu membersihkan data uji sebelum serah terima ke mitra (`admin/reset-data.jsp` sudah ada) | S |
+| D1 | **Backup DB terjadwal + retensi + uji restore** ✅ *selesai* | `scripts/backup-db.sh` + `scripts/verify-restore.sh` + cron harian; restore terverifikasi | S |
+| D2 | **Reset data demo yang aman** ✅ *selesai* | `scripts/reset-demo-data.sh` (preview → backup → whitelist → `--confirm`) | S |
 | D3 | **Pemisahan hak owner vs pengajar** | Saat ini keduanya `admin`; menu sensitif (kredensial pembayaran, reset data) sebaiknya hanya owner | M |
 | D4 | **Kebijakan PIN** | Larangan PIN berurutan (123456) & masa berlaku opsional | S |
 | D5 | **Aksesibilitas** | Banyak tombol ikon tanpa `aria-label`; ukuran huruf/kontras untuk siswa SD | M |

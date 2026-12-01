@@ -501,3 +501,45 @@ integrasi HTTP antar-container wajib diuji dengan request nyata.
 - `PublicTestimonialsServlet` (POST publik tanpa login): pastikan ada rate limit dan
   validasi panjang untuk mencegah spam.
 
+### F14 (P2, sudah diperbaiki) — halaman Leaderboard melebar di ponsel
+
+`/LeaderboardServlet` memiliki lebar dokumen 701 px pada viewport 390 px (overflow 311 px).
+Penyebabnya bukan tabel: **alert error berisi URL panjang tanpa pemutus kata**.
+Perbaikan: alert diberi `text-break` + `word-break: break-word`, dan pesan error dipendekkan
+di servlet. Verifikasi ulang dengan Playwright (viewport 390×844): `overflow = 0px` ✔
+
+### F15 (P1, **belum diperbaiki**) — data Leaderboard berasal dari Google Sheets yang kini 401
+
+```
+Leaderboard: gagal memuat data eksternal -> IOException:
+  Server returned HTTP response code: 401 for URL:
+  https://docs.google.com/spreadsheets/d/1hnEJS2rQFudsxc0QWAdcPtzDE7I2ZI3mz0OYHSxmoLQ/export?format=csv&gid=278631504
+```
+
+Implikasi:
+
+1. **Halaman leaderboard kosong/error di produksi** — calon masalah saat demo.
+2. Ketergantungan pada sumber eksternal (Google Sheets) untuk data siswa — selain rapuh
+   (401 bila izin berubah), ini juga menyimpan data siswa di luar sistem.
+3. URL sumber hardcoded di `LeaderboardServlet.DEFAULT_CSV_URL`.
+
+Rekomendasi: ganti sumber ke database sendiri — `UserPointsDAO.getLeaderboard(limit, period)`
+sudah tersedia (`user_points` JOIN `users`, ORDER BY `total_points`), dan skor per kuis bisa
+diambil dari `submissions`. Bila tetap ingin mode sheet, jadikan URL **konfigurasi**
+(env/`app_settings`) dan sertakan fallback otomatis ke data lokal ketika fetch gagal.
+
+### Status akhir yang diverifikasi pada sesi ini
+
+```
+mvn -B test                     → 62 test, 0 gagal
+pytest (ai-service)             → 70 test, 0 gagal
+POST /AiServlet chat & explain  → 200, available:true (setelah fix F13)
+Mobile 390×844                  → dashboard/Meet/checkout/admin = 0px overflow;
+                                  leaderboard 0px setelah F14
+GET /health                     → ok (db ok, ai_service reachable)
+scripts/backup-db.sh            → 49 tabel, 1818 baris, md5 tersimpan
+scripts/verify-restore.sh       → RESTORE TERVERIFIKASI (51 tabel, 8 tabel inti cocok)
+scripts/reset-demo-data.sh      → preview 456 baris tanpa eksekusi (aman)
+crontab                         → backup harian 19:00 UTC (02:00 WIB) + uji restore mingguan
+```
+
