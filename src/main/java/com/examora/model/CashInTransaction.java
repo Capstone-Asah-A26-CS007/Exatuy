@@ -21,6 +21,7 @@ public class CashInTransaction {
     private String paymentMethod;
     private String sumopodPaymentId;
     private String paymentLinkUrl;
+    private String paymentProof;
     private LocalDateTime paidAt;
     private LocalDateTime createdAt;
 
@@ -116,6 +117,14 @@ public class CashInTransaction {
 
     public String getPaymentLinkUrl() {
         return paymentLinkUrl;
+    }
+
+    public String getPaymentProof() {
+        return paymentProof;
+    }
+
+    public void setPaymentProof(String paymentProof) {
+        this.paymentProof = paymentProof;
     }
 
     public void setPaymentLinkUrl(String paymentLinkUrl) {

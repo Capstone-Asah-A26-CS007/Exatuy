@@ -77,6 +77,11 @@
             </a>
         </li>
         <li>
+            <a href="../TransferPaymentServlet?action=list" <%= requestURI.contains("TransferPaymentServlet") ? "class=\"active\"" : "" %>>
+                <i class="bi bi-receipt-cutoff"></i>Konfirmasi Transfer
+            </a>
+        </li>
+        <li>
             <a href="../BulkEmailServlet" <%= requestURI.contains("BulkEmailServlet") ? "class=\"active\"" : "" %>>
                 <i class="bi bi-envelope-paper"></i>Pengingat Email
             </a>

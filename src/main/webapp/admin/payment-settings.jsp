@@ -227,6 +227,26 @@
                                 </div>
                             </div>
 
+                            <!-- Rekening Tujuan Transfer -->
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">Rekening Tujuan Transfer</label>
+                                <div class="row g-2">
+                                    <div class="col-md-4">
+                                        <input type="text" class="form-control" name="bankAccountName"
+                                               placeholder="Nama Bank" value="<%= setting.getBankAccountName() != null ? ValidationUtil.sanitizeHtml(setting.getBankAccountName()) : "" %>">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input type="text" class="form-control" name="bankAccountNumber"
+                                               placeholder="Nomor Rekening" value="<%= setting.getBankAccountNumber() != null ? ValidationUtil.sanitizeHtml(setting.getBankAccountNumber()) : "" %>">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input type="text" class="form-control" name="bankAccountHolder"
+                                               placeholder="Atas Nama" value="<%= setting.getBankAccountHolder() != null ? ValidationUtil.sanitizeHtml(setting.getBankAccountHolder()) : "" %>">
+                                    </div>
+                                </div>
+                                <div class="form-text">Dipakai untuk opsi pembayaran "Transfer Bank (Upload Bukti)".</div>
+                            </div>
+
                             <!-- Live Preview Paket Harga -->
                             <div class="mb-4">
                                 <label class="form-label fw-bold small text-muted text-uppercase">Pratinjau Harga Paket di Halaman Siswa</label>

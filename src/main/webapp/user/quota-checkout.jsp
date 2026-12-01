@@ -118,14 +118,14 @@
             </div>
         </div>
 
-        <% if (!setting.isConfigured()) { %>
-        <!-- PRD FR-007 Error Handling: API Key not configured -->
+        <% if (!setting.isConfigured() && !setting.hasBankAccount()) { %>
+        <!-- PRD FR-007 Error Handling: tidak ada metode pembayaran yang bisa dipakai -->
         <div class="alert alert-warning d-flex align-items-start gap-3 mb-4">
             <i class="bi bi-gear-wide-connected fs-3 flex-shrink-0"></i>
             <div>
                 <h6 class="fw-bold mb-1">Sistem Pembayaran Sedang dalam Konfigurasi Pengajar</h6>
                 <p class="mb-0 small">
-                    Pengajar belum mengaktifkan kunci pembayaran online. Silakan hubungi pengajar Bimbel Mentari untuk informasi pengisian kuota belajar.
+                    Pengajar belum mengaktifkan pembayaran online maupun rekening transfer. Silakan hubungi pengajar Bimbel Mentari untuk informasi pengisian kuota belajar.
                 </p>
             </div>
         </div>
@@ -212,15 +212,24 @@
                             <div class="mb-3">
                                 <label class="form-label fw-bold small">Metode Pembayaran</label>
                                 <div class="form-check mb-2">
-                                    <input class="form-check-input" type="radio" name="paymentMethod" id="methodQris" value="QRIS" checked>
-                                    <label class="form-check-label fw-semibold" for="methodQris">
+                                    <input class="form-check-input" type="radio" name="paymentMethod" id="methodQris" value="QRIS"
+                                           <%= setting.isConfigured() ? "checked" : "disabled" %>>
+                                    <label class="form-check-label fw-semibold <%= setting.isConfigured() ? "" : "text-muted" %>" for="methodQris">
                                         <i class="bi bi-qr-code-scan me-1 text-primary"></i>QRIS (Instan)
                                     </label>
                                 </div>
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="paymentMethod" id="methodVa" value="Virtual Account">
-                                    <label class="form-check-label fw-semibold" for="methodVa">
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="radio" name="paymentMethod" id="methodVa" value="Virtual Account"
+                                           <%= setting.isConfigured() ? "" : "disabled" %>>
+                                    <label class="form-check-label fw-semibold <%= setting.isConfigured() ? "" : "text-muted" %>" for="methodVa">
                                         <i class="bi bi-bank me-1 text-primary"></i>Virtual Account Bank
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="paymentMethod" id="methodTransfer" value="Transfer"
+                                           <%= setting.isConfigured() ? "" : "checked" %>>
+                                    <label class="form-check-label fw-semibold" for="methodTransfer">
+                                        <i class="bi bi-receipt me-1 text-primary"></i>Transfer Bank (Upload Bukti)
                                     </label>
                                 </div>
                             </div>

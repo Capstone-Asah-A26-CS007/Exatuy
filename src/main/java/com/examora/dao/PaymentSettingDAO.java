@@ -23,6 +23,9 @@ public class PaymentSettingDAO {
                 "is_live_mode BOOLEAN NOT NULL DEFAULT FALSE, " +
                 "dummy_price_per_point DECIMAL(12,2) NOT NULL DEFAULT 10000.00, " +
                 "max_quota_per_month INT NOT NULL DEFAULT 12, " +
+                "bank_account_name VARCHAR(120) DEFAULT NULL, " +
+                "bank_account_number VARCHAR(40) DEFAULT NULL, " +
+                "bank_account_holder VARCHAR(120) DEFAULT NULL, " +
                 "updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP" +
                 ") ENGINE=InnoDB";
         try (Statement stmt = conn.createStatement()) {
@@ -37,7 +40,8 @@ public class PaymentSettingDAO {
      */
     public PaymentSetting getSettings() {
         String sql = "SELECT id, sumopod_api_key_enc, sumopod_webhook_token, is_live_mode, " +
-                     "dummy_price_per_point, max_quota_per_month, updated_at " +
+                     "dummy_price_per_point, max_quota_per_month, " +
+                     "bank_account_name, bank_account_number, bank_account_holder, updated_at " +
                      "FROM payment_settings WHERE id = 1";
 
         try (Connection conn = DBUtil.getConnection();
@@ -61,14 +65,18 @@ public class PaymentSettingDAO {
             ensureTableExists(conn);
 
             String sql = "INSERT INTO payment_settings " +
-                         "(id, sumopod_api_key_enc, sumopod_webhook_token, is_live_mode, dummy_price_per_point, max_quota_per_month) " +
-                         "VALUES (1, ?, ?, ?, ?, ?) " +
+                         "(id, sumopod_api_key_enc, sumopod_webhook_token, is_live_mode, dummy_price_per_point, max_quota_per_month, " +
+                         "bank_account_name, bank_account_number, bank_account_holder) " +
+                         "VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?) " +
                          "ON DUPLICATE KEY UPDATE " +
                          "sumopod_api_key_enc = VALUES(sumopod_api_key_enc), " +
                          "sumopod_webhook_token = VALUES(sumopod_webhook_token), " +
                          "is_live_mode = VALUES(is_live_mode), " +
                          "dummy_price_per_point = VALUES(dummy_price_per_point), " +
-                         "max_quota_per_month = VALUES(max_quota_per_month)";
+                         "max_quota_per_month = VALUES(max_quota_per_month), " +
+                         "bank_account_name = VALUES(bank_account_name), " +
+                         "bank_account_number = VALUES(bank_account_number), " +
+                         "bank_account_holder = VALUES(bank_account_holder)";
 
             try (PreparedStatement stmt = conn.prepareStatement(sql)) {
                 stmt.setString(1, setting.getSumopodApiKeyEnc());
@@ -76,6 +84,9 @@ public class PaymentSettingDAO {
                 stmt.setBoolean(3, setting.isLiveMode());
                 stmt.setBigDecimal(4, setting.getDummyPricePerPoint());
                 stmt.setInt(5, setting.getMaxQuotaPerMonth());
+                stmt.setString(6, setting.getBankAccountName());
+                stmt.setString(7, setting.getBankAccountNumber());
+                stmt.setString(8, setting.getBankAccountHolder());
                 return stmt.executeUpdate() > 0;
             }
         }
@@ -91,6 +102,9 @@ public class PaymentSettingDAO {
         s.setDummyPricePerPoint(price != null ? price : new BigDecimal("10000.00"));
         int maxQ = rs.getInt("max_quota_per_month");
         s.setMaxQuotaPerMonth(maxQ > 0 ? maxQ : 12);
+        s.setBankAccountName(rs.getString("bank_account_name"));
+        s.setBankAccountNumber(rs.getString("bank_account_number"));
+        s.setBankAccountHolder(rs.getString("bank_account_holder"));
         Timestamp updated = rs.getTimestamp("updated_at");
         if (updated != null) {
             s.setUpdatedAt(updated.toLocalDateTime());
