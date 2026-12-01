@@ -14,6 +14,9 @@ public class PaymentSetting {
     private boolean liveMode;
     private BigDecimal dummyPricePerPoint = new BigDecimal("10000.00");
     private int maxQuotaPerMonth = 12;
+    private String bankAccountName;
+    private String bankAccountNumber;
+    private String bankAccountHolder;
     private LocalDateTime updatedAt;
 
     public PaymentSetting() {}
@@ -64,6 +67,35 @@ public class PaymentSetting {
 
     public void setMaxQuotaPerMonth(int maxQuotaPerMonth) {
         this.maxQuotaPerMonth = maxQuotaPerMonth;
+    }
+
+    public String getBankAccountName() {
+        return bankAccountName;
+    }
+
+    public void setBankAccountName(String bankAccountName) {
+        this.bankAccountName = bankAccountName;
+    }
+
+    public String getBankAccountNumber() {
+        return bankAccountNumber;
+    }
+
+    public void setBankAccountNumber(String bankAccountNumber) {
+        this.bankAccountNumber = bankAccountNumber;
+    }
+
+    public String getBankAccountHolder() {
+        return bankAccountHolder;
+    }
+
+    public void setBankAccountHolder(String bankAccountHolder) {
+        this.bankAccountHolder = bankAccountHolder;
+    }
+
+    public boolean hasBankAccount() {
+        return bankAccountName != null && !bankAccountName.trim().isEmpty()
+                && bankAccountNumber != null && !bankAccountNumber.trim().isEmpty();
     }
 
     public LocalDateTime getUpdatedAt() {

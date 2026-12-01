@@ -206,6 +206,53 @@ public class CashInTransactionDAO {
         }
     }
 
+    /** Siswa mengunggah bukti transfer untuk pesanan transfer miliknya yang masih pending. */
+    public boolean attachProof(String orderId, int studentId, String path) throws SQLException {
+        String sql = "UPDATE transactions SET payment_proof = ? "
+                + "WHERE order_id = ? AND student_id = ? AND status = 'pending' "
+                + "AND payment_method = 'Transfer'";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, path);
+            stmt.setString(2, orderId);
+            stmt.setInt(3, studentId);
+            return stmt.executeUpdate() > 0;
+        }
+    }
+
+    /** Tagihan transfer yang sudah mengunggah bukti dan menunggu konfirmasi admin. */
+    public List<CashInTransaction> findPendingTransfers() {
+        List<CashInTransaction> list = new ArrayList<>();
+        String sql = "SELECT t.*, u.name AS student_name, u.email AS student_email, u.tag AS student_tag " +
+                     "FROM transactions t LEFT JOIN users u ON t.student_id = u.id " +
+                     "WHERE t.payment_method = 'Transfer' AND t.status = 'pending' " +
+                     "AND t.payment_proof IS NOT NULL " +
+                     "ORDER BY t.created_at ASC, t.id ASC";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) list.add(mapRow(rs));
+        } catch (SQLException ignored) {
+            // kolom/baris belum tersedia
+        }
+        return list;
+    }
+
+    /** Admin menyetujui atau menolak transfer. Persetujuan poin dilakukan pemanggil lewat settle. */
+    public void markTransferReviewed(String orderId, int adminId, boolean approved) throws SQLException {
+        String sql = approved
+                ? "UPDATE transactions SET transfer_confirmed_by = ?, transfer_confirmed_at = NOW() "
+                        + "WHERE order_id = ? AND status = 'completed'"
+                : "UPDATE transactions SET status = 'failed', transfer_confirmed_by = ?, "
+                        + "transfer_confirmed_at = NOW() WHERE order_id = ? AND status = 'pending'";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, adminId);
+            stmt.setString(2, orderId);
+            stmt.executeUpdate();
+        }
+    }
+
     private void appendDateAndSearchFilters(StringBuilder sql, List<Object> params,
                                             String startDate, String endDate,
                                             String month, String search) {
@@ -257,6 +304,11 @@ public class CashInTransactionDAO {
         }
         tx.setSumopodPaymentId(rs.getString("sumopod_payment_id"));
         tx.setPaymentLinkUrl(rs.getString("payment_link_url"));
+        try {
+            tx.setPaymentProof(rs.getString("payment_proof"));
+        } catch (SQLException ignored) {
+            tx.setPaymentProof(null);
+        }
         Timestamp paid = rs.getTimestamp("paid_at");
         if (paid != null) tx.setPaidAt(paid.toLocalDateTime());
         Timestamp created = rs.getTimestamp("created_at");

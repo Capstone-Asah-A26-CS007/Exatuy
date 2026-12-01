@@ -188,6 +188,10 @@ public class PaymentSettingsServlet extends HttpServlet {
             }
             updated.setMaxQuotaPerMonth(maxQuota);
 
+            updated.setBankAccountName(trimToNull(request.getParameter("bankAccountName")));
+            updated.setBankAccountNumber(trimToNull(request.getParameter("bankAccountNumber")));
+            updated.setBankAccountHolder(trimToNull(request.getParameter("bankAccountHolder")));
+
             paymentSettingDAO.saveSettings(updated);
             session.setAttribute("flashSuccess", "Pengaturan pembayaran Sumopod berhasil disimpan & API Key terenkripsi AES-256.");
         } catch (NumberFormatException e) {
@@ -252,16 +256,21 @@ public class PaymentSettingsServlet extends HttpServlet {
             }
 
             PaymentSetting setting = paymentSettingDAO.getSettings();
-            if (!setting.isConfigured()) {
-                session.setAttribute("flashError", "Sistem pembayaran Sumopod sedang dalam konfigurasi pengajar. Silakan hubungi pengajar.");
-                response.sendRedirect(request.getContextPath() + "/PaymentSettingsServlet?action=checkout");
-                return;
-            }
-
             int points = parsePoints(request.getParameter("points"));
             String paymentMethod = request.getParameter("paymentMethod");
             if (paymentMethod == null || paymentMethod.trim().isEmpty()) {
                 paymentMethod = "QRIS";
+            }
+            boolean isTransfer = "transfer".equalsIgnoreCase(paymentMethod.trim());
+            if (!isTransfer && !setting.isConfigured()) {
+                session.setAttribute("flashError", "Sistem pembayaran Sumopod sedang dalam konfigurasi pengajar. Silakan hubungi pengajar.");
+                response.sendRedirect(request.getContextPath() + "/PaymentSettingsServlet?action=checkout");
+                return;
+            }
+            if (isTransfer && !setting.hasBankAccount()) {
+                session.setAttribute("flashError", "Rekening tujuan transfer belum diatur pengajar.");
+                response.sendRedirect(request.getContextPath() + "/PaymentSettingsServlet?action=checkout");
+                return;
             }
 
             BigDecimal amount = setting.calculatePackagePrice(points);
@@ -288,6 +297,14 @@ public class PaymentSettingsServlet extends HttpServlet {
                 tx.setPaymentMethod(paymentMethod.trim());
 
                 transactionDAO.create(tx);
+            }
+
+            if (isTransfer) {
+                session.setAttribute("flashSuccess",
+                    "Pesanan " + orderId + " dibuat. Transfer sesuai nominal lalu unggah bukti transfer.");
+                response.sendRedirect(request.getContextPath()
+                        + "/TransferPaymentServlet?action=pay&orderId=" + java.net.URLEncoder.encode(orderId, "UTF-8"));
+                return;
             }
 
             // Buat instruksi bayar. Pada mode sandbox, bila gateway tidak bisa dihubungi,
@@ -319,6 +336,12 @@ public class PaymentSettingsServlet extends HttpServlet {
         }
 
         response.sendRedirect(request.getContextPath() + "/PaymentSettingsServlet?action=checkout");
+    }
+
+    private static String trimToNull(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     static int parsePoints(String value) {
