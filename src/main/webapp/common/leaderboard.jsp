@@ -189,7 +189,7 @@
         .podium-sub { font-size: .76rem; color: #6c757d; margin-top: .15rem; }
 
         /* Table */
-        .lb-table-wrap { border-radius: .625rem; overflow: hidden; }
+        .lb-table-wrap { border-radius: .625rem; overflow-x: auto; overflow-y: auto; }
         .lb-table { font-size: .82rem; margin: 0; }
         .lb-table thead th {
             background: #1a2a6c; color: #fff; font-weight: 600;
