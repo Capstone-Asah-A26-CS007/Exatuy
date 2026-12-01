@@ -43,24 +43,24 @@ Diperbarui berdasarkan verifikasi langsung ke repositori & produksi `https://exa
 | Anggota | Selesai | Belum |
 |---|---|---|
 | **Fahri** (`FS013B6Y1874`) | Semua itemnya (`#8`, `#9`, `#11`–`#15`, `#21`, `#23`, `#28`, `#29`, `#30`, FR-002 backend) | temuan **F7** (pesan error mentah) |
-| **Rizаl** (`FS335B6Y1938`) | `#10`, `#16`, `#17`, `#18`, `#19`, `#20`, `#24`, `#25`, `#27`, FR-002 UI | **UI AI/DS belum ada** (chatbot, grafik analitik, kartu sentimen, upload CSV), **F4** (CSV injection), **F6** (encode jawaban), **F15** (leaderboard kosong) |
+| **Rizal** (`FS335B6Y1938`) | `#10`, `#16`, `#17`, `#18`, `#19`, `#20`, `#24`, `#25`, `#27`, FR-002 UI | **UI AI/DS belum ada** (chatbot, grafik analitik, kartu sentimen, upload CSV), **F4** (CSV injection), **F6** (encode jawaban), **F15** (leaderboard kosong) |
 | **Andrian** (`AE211B6Y0233`) | `#1`, `#4` (model), `#6`, `#26` | **`#5` form bintang 1–5 + tabel `student_feedbacks`** (P0 terakhir), `#4` agregasi dashboard, `#30` skema |
 | **Evan** (`DS001B6Y0523`) | `#31` (data dictionary, dummy label, requirements DS), mesin `#7` di ai-service | **dataset Bank Soal/Materi**, **`POST /api/ds/upload`**, kurasi FR-002, integrasi korpus RAG |
 | **Martin** (`AE340B6Y0165`) | Lead QA (`F1`–`F12`), `prd.md`+`README.md`+`requirements.txt`, `#2`, `#3`, `#6`, `#22`, `#29`, `#31`, deployment publik, uji ponsel, `F13`, `A2`, `A3`, `D16`, `D17` | uji **end-to-end** sebelum demo, **D18** (pisah hak owner/pengajar), item roadmap B4/B5 |
 
-Detail per orang ada pada issue terpisah (Rizаl, Fahri, Andrian, Evan, Martin).
+Detail per orang ada pada issue terpisah (Rizal, Fahri, Andrian, Evan, Martin).
 
 **Jalur kritis menuju demo (24–31 Des 2026):**
 1. `#5` form ulasan bintang + `student_feedbacks` (Andrian) — P0 terakhir
-2. F15 leaderboard dialihkan ke data lokal (Rizаl) — halaman saat ini kosong
-3. UI AI/DS (Rizаl) — endpoint sudah siap
+2. F15 leaderboard dialihkan ke data lokal (Rizal) — halaman saat ini kosong
+3. UI AI/DS (Rizal) — endpoint sudah siap
 4. Uji end-to-end + serah terima (Martin)
 BODY
 )"
 
 echo "== Issue per anggota =="
-create_issue "Rizаl — sisa task UI AI/DS + temuan review (F4, F6, F15)" "$(cat <<'BODY'
-**PIC:** Muhammad Rizаl Anditama Nugraha (`FS335B6Y1938`)
+create_issue "Rizal — sisa task UI AI/DS + temuan review (F4, F6, F15)" "$(cat <<'BODY'
+**PIC:** Muhammad Rizal Anditama Nugraha (`FS335B6Y1938`)
 
 ### ✅ Sudah selesai & terverifikasi
 - [x] `#10` UI pengaturan pembayaran + checkout kuota (QRIS/VA)
@@ -119,10 +119,10 @@ create_issue "Andrian — sisa task P0: form bintang 1–5 + tabel student_feedb
 ### ❌ Belum selesai (ini P0 terakhir yang tersisa di seluruh proyek)
 - [ ] **`#5` Form ulasan bintang 1–5 + field ulasan** setelah nilai exam muncul (`user/exam-result.jsp` + `FeedbackServlet`)
 - [ ] **`#30` Tabel `student_feedbacks`** (`attempt_id`, `student_id`, `star_rating`, `feedback_text`, `sentiment_label`) — idempoten seperti `sql/*.sql` lainnya
-- [ ] **`#4` agregasi dashboard**: endpoint ringkasan rata-rata bintang + persentase sentimen supaya Rizаl bisa menampilkan kartu sentimen
+- [ ] **`#4` agregasi dashboard**: endpoint ringkasan rata-rata bintang + persentase sentimen supaya Rizal bisa menampilkan kartu sentimen
 
 ### Kenapa ini jalur kritis
-Tanpa tabel ini, kartu sentimen di dashboard pengajar (bagian UI AI/DS Rizаl) tidak bisa dikerjakan,
+Tanpa tabel ini, kartu sentimen di dashboard pengajar (bagian UI AI/DS Rizal) tidak bisa dikerjakan,
 sehingga dua item tersandera oleh satu pekerjaan ini.
 BODY
 )"
@@ -137,7 +137,7 @@ create_issue "Evan — sisa task: dataset bank soal/materi + validator upload DS
 
 ### ❌ Belum selesai
 - [ ] **Dataset Bank Soal & Ringkasan Materi Kurikulum Merdeka** (Matematika & IPA, SD 3–6 & SMP 7–9) dalam CSV/JSON — korpus RAG saat ini masih berisi 6 dokumen ringkasan buatan pengembang
-- [ ] **Kurasi FR-002** untuk dipakai Fitur Materi (Rizаl/Fahri) dan bank soal
+- [ ] **Kurasi FR-002** untuk dipakai Fitur Materi (Rizal/Fahri) dan bank soal
 - [ ] **`POST /api/ds/upload`** — validator skema CSV/JSON pembaruan dataset dari dashboard pengajar (belum ada di `ai-service/app/main.py`)
 - [ ] Integrasi dataset ke korpus RAG: setelah berkas tersedia, jalankan `python -m scripts.build_index` agar retrieval memakai materi kurikulum
 
