@@ -72,7 +72,7 @@
     <!-- Navbar -->
     <%@ include file="navbar.jspf" %>
 
-    <div class="container py-4">
+    <main id="main-content" class="container py-4">
         <% if (success != null) { %>
         <div class="alert alert-success alert-dismissible fade show">
             <i class="bi bi-check-circle-fill me-2"></i><%= ValidationUtil.sanitizeHtml(success) %>
@@ -92,7 +92,7 @@
                 <div class="row align-items-center g-3">
                     <div class="col-md-7">
                         <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
-                            <h4 class="mb-0 fw-bold"><i class="bi bi-wallet2 text-primary me-2"></i>Dompet Kuota Belajar</h4>
+                            <h1 class="h4 mb-0 fw-bold"><i class="bi bi-wallet2 text-primary me-2"></i>Dompet Kuota Belajar</h1>
                             <span class="badge <%= currentBalance == 0 ? "bg-danger text-white" : (currentBalance <= 3 ? "bg-warning text-dark" : "bg-success text-white") %> fs-6">
                                 <%= currentBalance %> / <%= maxQuota %> Poin
                             </span>
@@ -309,7 +309,7 @@
                 <% } %>
             </div>
         </div>
-    </div>
+    </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>

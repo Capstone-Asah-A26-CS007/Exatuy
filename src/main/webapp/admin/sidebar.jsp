@@ -14,8 +14,10 @@
         } catch (Exception e) {}
     }
 %>
+<!-- Skip Link -->
+<a href="#main-content" class="skip-link">Lewati ke konten utama</a>
 <!-- Sidebar -->
-<nav class="sidebar">
+<nav class="sidebar" aria-label="Menu Admin">
     <a href="../AdminServlet?action=dashboard" class="sidebar-brand">
         <i class="bi bi-mortarboard-fill me-2"></i>Exatuy
     </a>
@@ -57,7 +59,6 @@
         <li>
             <a href="../BillingServlet?action=list" <%= requestURI.contains("BillingServlet") && (queryString == null || !queryString.contains("packages")) ? "class=\"active\"" : "" %>>
                 <i class="bi bi-cash-stack"></i>Tagihan
-                <span class="badge bg-warning text-dark ms-auto small">BARU</span>
             </a>
         </li>
         <li>
@@ -68,7 +69,6 @@
         <li>
             <a href="../CashInReportServlet" <%= requestURI.contains("CashInReportServlet") ? "class=\"active\"" : "" %>>
                 <i class="bi bi-cash-coin"></i>Laporan Kas Masuk
-                <span class="badge bg-success text-white ms-auto small">BARU</span>
             </a>
         </li>
         <li>
@@ -161,7 +161,7 @@
 <div class="sidebar-overlay d-lg-none" id="sidebarOverlay"></div>
 
 <!-- Mobile Sidebar Toggle -->
-<button class="sidebar-toggle" type="button" id="sidebarToggle">
+<button class="sidebar-toggle" type="button" id="sidebarToggle" aria-label="Buka menu navigasi">
     <span class="sidebar-toggle-bar"></span>
     <span class="sidebar-toggle-bar"></span>
     <span class="sidebar-toggle-bar"></span>

@@ -63,7 +63,7 @@
 <body>
     <%@ include file="sidebar.jsp" %>
 
-    <div class="main-content">
+    <main id="main-content" class="main-content">
         <!-- Header -->
         <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
             <div>
@@ -325,7 +325,7 @@
                 </div>
             </div>
         </div>
-    </div>
+    </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>

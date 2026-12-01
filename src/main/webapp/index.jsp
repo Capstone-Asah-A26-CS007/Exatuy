@@ -83,8 +83,7 @@
         }
 
         .navbar.scrolled {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(20px);
+            background: rgba(253, 249, 240, 0.98);
             box-shadow: var(--shadow-sm);
             padding: 0.875rem 0;
         }
@@ -95,10 +94,7 @@
             display: flex;
             align-items: center;
             gap: 0.75rem;
-            background: linear-gradient(135deg, #4A90D9, #7BC67E);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
+            color: var(--hd-blue, #3d7ebd);
         }
 
         .navbar-brand .brand-icon {
@@ -857,7 +853,11 @@
         </div>
     </nav>
 
+    <!-- Skip Link -->
+    <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
+
     <!-- Hero Section -->
+    <main id="main-content">
     <section class="hero">
         <div class="hero-bg-shapes">
             <div class="hero-shape hero-shape-1"></div>
@@ -876,12 +876,11 @@
                     </div>
 
                     <h1 class="hero-title reveal">
-                        Platform Belajar &amp; Ujian<br>untuk Semua Kalangan
+                        Belajar &amp; Ujian Mandiri<br>Lebih Teratur
                     </h1>
 
                     <p class="hero-subtitle reveal">
-                        Solusi all-in-one untuk bimbingan belajar, sekolah, dan pelatihan.
-                        Kelola siswa, tagihan SPP, presensi, materi, dan ujian dalam satu platform.
+                        Platform evaluasi kuis, dompet kuota 12 poin, presensi digital, materi belajar, dan rekap nilai untuk siswa serta pengajar Bimbel Mentari.
                     </p>
 
                     <div class="hero-buttons reveal">
@@ -914,21 +913,21 @@
                         <!-- Stats Floating Cards -->
                         <div class="floating-card gold">
                             <div class="floating-card-icon">
-                                <i class="bi bi-clipboard-check"></i>
+                                <i class="bi bi-wallet2"></i>
                             </div>
                             <div class="floating-card-content">
-                                <div class="floating-card-title">Presensi Digital</div>
-                                <div class="floating-card-text">Auto-potong kuota</div>
+                                <div class="floating-card-title">Dompet Kuota 12 Poin</div>
+                                <div class="floating-card-text">Potong 1 poin per Exam / Meet</div>
                             </div>
                         </div>
 
                         <div class="floating-card success">
                             <div class="floating-card-icon">
-                                <i class="bi bi-people"></i>
+                                <i class="bi bi-pencil-square"></i>
                             </div>
                             <div class="floating-card-content">
-                                <div class="floating-card-title">Portal Orang Tua</div>
-                                <div class="floating-card-text">Pantau anak real-time</div>
+                                <div class="floating-card-title">Exam 1 Soal / Layar</div>
+                                <div class="floating-card-text">Urutan acak &amp; nilai otomatis</div>
                             </div>
                         </div>
                     </div>
@@ -941,12 +940,8 @@
     <section class="features" id="features">
         <div class="container">
             <div class="section-header reveal">
-                <div class="section-label">
-                    <i class="bi bi-sparkles"></i>
-                    Fitur Unggulan
-                </div>
-                <h2 class="section-title">Semua yang Anda Butuhkan</h2>
-                <p class="section-subtitle">Platform lengkap dengan berbagai fitur modern untuk memenuhi kebutuhan asesmen dan evaluasi pembelajaran.</p>
+                <h2 class="section-title">Fitur Utama Exatuy</h2>
+                <p class="section-subtitle">Dirancang untuk memudahkan siswa mengerjakan latihan dan membantu pengajar memantau perkembangan belajar.</p>
             </div>
 
             <div class="feature-grid">
@@ -1095,8 +1090,8 @@
     <section class="cta">
         <div class="container">
             <div class="cta-card reveal">
-                <h2 class="cta-title">Siap Memudahkan Pengelolaan Les Anda?</h2>
-                <p class="cta-text">Bergabung dengan ratusan lembaga pendidikan yang sudah menggunakan Exatuy.</p>
+                <h2 class="cta-title">Siap Memulai Latihan &amp; Ujian?</h2>
+                <p class="cta-text">Masuk ke akun Exatuy untuk mengakses kuis, materi belajar, dan transkrip nilai.</p>
                 <div class="cta-buttons">
                     <a href="LoginServlet" class="btn-primary-lg">
                         <i class="bi bi-box-arrow-in-right me-2"></i>
@@ -1110,6 +1105,7 @@
             </div>
         </div>
     </section>
+    </main>
 
     <!-- Footer -->
     <footer class="footer">
