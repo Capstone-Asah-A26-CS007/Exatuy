@@ -60,6 +60,17 @@ import com.google.gson.JsonObject;
 @WebServlet("/AdminServlet")
 @MultipartConfig(fileSizeThreshold = 1024 * 1024, maxFileSize = 5 * 1024 * 1024, maxRequestSize = 10 * 1024 * 1024)
 public class AdminServlet extends HttpServlet {
+
+    /**
+     * D18: aksi/halaman yang hanya boleh dilakukan <b>owner</b> — kredensial
+     * pembayaran &amp; tindakan destruktif (reset data). Pengajar (admin non-owner)
+     * ditolak di sisi server, bukan sekadar menunya disembunyikan.
+     */
+    private static final Set<String> OWNER_ONLY_ACTIONS = Set.of(
+            "resetData", "settings", "importUsers", "resetQuizData",
+            "resetAttendanceData", "updateSettings", "updateTranscriptSettings",
+            "updateLeaderboardSettings");
+
     private UserService userService;
     private QuizService quizService;
     private SubmissionService submissionService;
@@ -95,6 +106,17 @@ public class AdminServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         String action = request.getParameter("action");
+
+        // D18: halaman sensitif (reset data, pengaturan) hanya untuk owner.
+        if (OWNER_ONLY_ACTIONS.contains(action)) {
+            jakarta.servlet.http.HttpSession s = request.getSession(false);
+            User su = s != null ? (User) s.getAttribute("user") : null;
+            if (su == null || !su.isOwner()) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN,
+                        "Hanya owner yang dapat mengakses halaman ini");
+                return;
+            }
+        }
 
         // Handle flash messages from POST-Redirect-GET pattern
         if (request.getSession(false) != null) {
@@ -148,6 +170,8 @@ public class AdminServlet extends HttpServlet {
                 showEditScorePage(request, response);
             } else if ("editScoreList".equals(action)) {
                 showEditScoreList(request, response);
+            } else if ("inactiveStudents".equals(action)) {
+                showInactiveStudents(request, response);
             } else {
                 showDashboard(request, response);
             }
@@ -168,6 +192,13 @@ public class AdminServlet extends HttpServlet {
         }
 
         String action = request.getParameter("action");
+
+        // D18: tindakan sensitif hanya untuk owner (kredensial & reset data).
+        if (OWNER_ONLY_ACTIONS.contains(action) && !sessionUser.isOwner()) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN,
+                    "Hanya owner yang dapat melakukan tindakan ini");
+            return;
+        }
 
         try {
             if ("deleteUser".equals(action)) {
@@ -1250,6 +1281,26 @@ public class AdminServlet extends HttpServlet {
         fields.add(field.toString());
 
         return fields.toArray(new String[0]);
+    }
+
+    /** B5: daftar siswa pasif (tidak aktif > N hari). */
+    private void showInactiveStudents(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        int days = 14;
+        String d = request.getParameter("days");
+        if (d != null && d.trim().matches("\\d+")) {
+            try {
+                days = Math.max(1, Math.min(365, Integer.parseInt(d.trim())));
+            } catch (NumberFormatException ignored) { }
+        }
+        try {
+            request.setAttribute("inactiveStudents", userDAO.findInactiveStudents(days, 200));
+        } catch (java.sql.SQLException e) {
+            getServletContext().log("Gagal memuat daftar siswa pasif", e);
+            request.setAttribute("error", "Gagal memuat daftar siswa pasif.");
+        }
+        request.setAttribute("inactiveDays", days);
+        request.getRequestDispatcher("/admin/inactive-students.jsp").forward(request, response);
     }
 
     /**

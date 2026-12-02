@@ -78,6 +78,11 @@
                             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
                         </div>
                         </c:if>
+                        <% if ("1".equals(request.getParameter("pinReset"))) { %>
+                        <div class="alert alert-success" role="alert">
+                            <i class="bi bi-check-circle me-2"></i>PIN berhasil diubah. Silakan masuk dengan PIN baru.
+                        </div>
+                        <% } %>
 
                         <form action="../LoginServlet" method="post">
                             <div class="mb-3">
@@ -98,6 +103,9 @@
                                     <button class="btn btn-outline-secondary" type="button" id="togglePassword" aria-label="Tampilkan atau sembunyikan password">
                                         <i class="bi bi-eye"></i>
                                     </button>
+                                </div>
+                                <div class="text-end mt-1">
+                                    <a href="../ForgotPinServlet" class="small text-decoration-none">Lupa PIN?</a>
                                 </div>
                             </div>
                             <div class="mb-3 form-check">

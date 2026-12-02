@@ -7,6 +7,8 @@
     String requestURI = request.getRequestURI();
     String queryString = request.getQueryString();
     User sidebarUser = (User) session.getAttribute("user");
+    // D18: menu sensitif (kredensial pembayaran & pengaturan) hanya untuk owner.
+    boolean sidebarIsOwner = sidebarUser != null && sidebarUser.isOwner();
     int chatUnreadCount = 0;
     if (sidebarUser != null && sidebarUser.isAdmin()) {
         try {
@@ -71,11 +73,13 @@
                 <i class="bi bi-cash-coin"></i>Laporan Kas Masuk
             </a>
         </li>
+        <% if (sidebarIsOwner) { %>
         <li>
             <a href="../PaymentSettingsServlet" <%= requestURI.contains("PaymentSettingsServlet") ? "class=\"active\"" : "" %>>
                 <i class="bi bi-credit-card-2-front"></i>Pembayaran Online
             </a>
         </li>
+        <% } %>
         <li>
             <a href="../TransferPaymentServlet?action=list" <%= requestURI.contains("TransferPaymentServlet") ? "class=\"active\"" : "" %>>
                 <i class="bi bi-receipt-cutoff"></i>Konfirmasi Transfer
@@ -108,6 +112,11 @@
                 <i class="bi bi-trophy-fill"></i>Gamification
             </a>
         </li>
+        <li>
+            <a href="../AdminServlet?action=inactiveStudents" <%= requestURI.contains("AdminServlet") && queryString != null && queryString.contains("inactiveStudents") ? "class=\"active\"" : "" %>>
+                <i class="bi bi-person-dash"></i>Siswa Pasif
+            </a>
+        </li>
         <li><hr class="sidebar-divider bg-white opacity-25 my-2"></li>
         <li class="sidebar-heading text-white-50 small">KOMUNIKASI</li>
         <li>
@@ -127,11 +136,13 @@
             </a>
         </li>
         <li><hr class="sidebar-divider bg-white opacity-25 my-2"></li>
+        <% if (sidebarIsOwner) { %>
         <li>
             <a href="../AdminServlet?action=settings" <%= requestURI.contains("AdminServlet") && queryString != null && queryString.contains("settings") ? "class=\"active\"" : "" %>>
                 <i class="bi bi-gear"></i>Pengaturan
             </a>
         </li>
+        <% } %>
         <li>
             <a href="../AuditServlet" <%= requestURI.contains("AuditServlet") ? "class=\"active\"" : "" %>>
                 <i class="bi bi-clipboard-data"></i>Audit Log

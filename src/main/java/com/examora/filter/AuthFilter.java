@@ -18,6 +18,8 @@ public class AuthFilter implements Filter {
     private static final String[] PUBLIC_PATHS = {
             "/", "/index.jsp", "/PublicTestimonialsServlet",
             "/login", "/register", "/LoginServlet", "/RegisterServlet",
+            // Reset PIN self-service (item A1) — tautan ber-token, tanpa sesi.
+            "/ForgotPinServlet",
             // Health-check untuk uptime monitor (PRD #21) — tanpa data sensitif.
             "/health", "/api/v1/health",
             // Webhook gerbang pembayaran: tanpa sesi, diverifikasi lewat X-Webhook-Token.

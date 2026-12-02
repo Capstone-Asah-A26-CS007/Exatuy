@@ -346,6 +346,11 @@ Belum ada (disarankan ditambahkan pemilik fitur):
       (`ai-service`) saat konektor aktif
 - [x] **Martin (QA)** — review statis seluruh PR merge, eksekusi 63 test AI service,
       dan dokumentasi item `#2/#3/#6/#22/#31` di `ai-service/README.md`
+- [x] **Martin (QA)** — **D18** (pisah hak owner vs pengajar di backend), verifikasi
+      keamanan `FileManagementServlet` (path traversal) & `TestimonialServlet`
+      (spam), uji end-to-end lintas peran — bukti di **§9**
+- [x] **Martin (QA)** — fitur roadmap **B4** (aksi AI per soal), **B5** (siswa pasif),
+      **A1** (lupa PIN self-service), **A4** (kwitansi PDF) + uji end-to-end penuh — bukti di **§10**
 
 ---
 
@@ -542,4 +547,134 @@ scripts/verify-restore.sh       → RESTORE TERVERIFIKASI (51 tabel, 8 tabel int
 scripts/reset-demo-data.sh      → preview 456 baris tanpa eksekusi (aman)
 crontab                         → backup harian 19:00 UTC (02:00 WIB) + uji restore mingguan
 ```
+
+---
+
+## 9. Putaran keempat — D18 & hardening keamanan (Lead QA)
+
+Dikerjakan **Martin (Lead QA)**. Semua bukti diambil dari container QA `exatuy-qa`
+(Tomcat 10, WAR baru, port 8899) yang berbagi MySQL yang sama, lalu dihapus.
+Stack milik pengguna (`examora-tomcat`) tidak disentuh.
+
+### D18 (P1, **selesai**) — pemisahan hak owner vs pengajar di backend
+
+Model role: `users.role` = `admin`|`peserta`; Owner vs Pengajar dibedakan lewat `tag`
+(`Owner` / `Pengajar`). Sebelumnya kode memakai `"owner".equals(user.getRole())` yang
+**selalu `false`** (role tidak pernah bernilai `"owner"`), sehingga pengajar
+(admin non-owner) mewarisi hak penuh — termasuk kredensial pembayaran & reset data.
+
+Perbaikan:
+
+- `model/User.java` — `isOwner()` (admin + tag `Owner`, case-insensitive) & `isPengajar()`.
+- `controller/AdminServlet.java` — `OWNER_ONLY_ACTIONS` menolak **di sisi server**
+  aksi `resetData`, `settings`, `importUsers`, `resetQuizData`, `resetAttendanceData`,
+  `updateSettings`, `updateTranscriptSettings`, `updateLeaderboardSettings` (GET & POST).
+- `controller/PaymentSettingsServlet.java` — halaman & simpan kredensial hanya owner.
+- `webapp/admin/sidebar.jsp` — menu "Pembayaran Online" & "Pengaturan" disembunyikan
+  dari non-owner (kontrol server tetap penentu, ini hanya UX).
+- Test baru: `src/test/java/com/examora/model/UserRoleTest.java` (5 kasus).
+
+Bukti (container QA):
+
+| Aktor | Aksi | Hasil |
+|---|---|---|
+| pengajar | GET `AdminServlet?action=settings` / `action=resetData` / `PaymentSettingsServlet` | **403** |
+| pengajar | POST `updateSettings` / `resetQuizData` (token CSRF valid) | **403** |
+| pengajar | GET/POST non-sensitif (`users`, `dashboard`, `createInformation`) | 200 |
+| owner | semua di atas | 200 |
+| pengajar | HTML sidebar | menu sensitif **tidak ada** |
+| owner | HTML sidebar | menu sensitif **ada** |
+
+### Hardening keamanan (**selesai**)
+
+- **`FileManagementServlet` — path traversal.** `resolveAgainst()` kini memakai
+  *canonical containment*: path hasil normalisasi **wajib** `startsWith(base)`,
+  selain itu `null` (→ 404). Bukti: unduhan berkas sah `qa_ok.txt` → **200** + isi
+  benar; baris `files.file_path = "../secret_qa.txt"` → **404**, isi berkas di luar
+  `uploads/` **tidak bocor**.
+- **`PublicTestimonialsServlet` / `TestimonialServlet` — spam.** `PublicTestimonialsServlet`
+  diverifikasi **read-only** (tidak punya `doPost`). Jalur tulis ada di
+  `TestimonialServlet` (wajib login, role `peserta`, rating 1–5, panjang ≤ 1000) dan
+  kini ditambah guard **maks 1 ulasan / 24 jam** (`TestimonialDAO.countRecentByUser`).
+  Bukti: 2 POST berturut-turut → hanya **1** baris tersimpan.
+
+### Uji end-to-end menjelang demo (**selesai**, smoke)
+
+Login 3 peran (owner / pengajar / siswa) + sweep halaman utama admin & siswa →
+**0 error 500**, 0 `Unable to compile class for JSP`.
+
+```
+mvn -B test    → 67 test, 0 gagal (62 lama + 5 UserRoleTest)
+WAR            → target/examora.war (baru)
+D18            → pengajar 403 pada endpoint sensitif, owner 200; menu tersembunyi
+Path traversal → 404, tidak bocor
+Testimoni      → maks 1 / 24 jam
+E2E smoke      → 0 error 500 / 0 error kompilasi JSP
+```
+
+### Sisa (bukan blocker demo)
+
+`B4` (aksi AI untuk soal sering salah), `B5` (daftar siswa pasif), `A1` (lupa PIN
+self-service), `A4` (kwitansi PDF) — lihat `docs/ROADMAP.md`.
+
+> **Penting:** `https://exatuy.my.id` masih dilayani WAR lama. Kontrol D18 &
+> hardening di atas **ada di kode**, belum live sampai `examora.war` root diganti dan
+> container Tomcat di-rebuild (`docker compose up -d --build tomcat`).
+
+---
+
+## 10. Putaran kelima — Fitur roadmap (B4/B5/A1/A4) & uji end-to-end penuh (Lead QA)
+
+Menutup seluruh item roadmap yang tersisa. Bukti dari container QA `exatuy-qa`
+(port 8899, WAR terbaru) lalu dihapus; data uji dibersihkan.
+
+### B4 — Tindak lanjut soal sering salah (aksi AI per soal)
+- `admin/question-analytics.jsp`: kolom **Aksi** + tombol **"Bahas AI"** per soal →
+  modal mengirim `POST /AiServlet action=explain` (CSRF dari sesi) dan menampilkan
+  pembahasan + langkah + sumber RAG.
+- **Bukti:** halaman analisis quiz 50 → 200 (tombol ada); `AiServlet explain` → 200
+  `available:true` dengan jawaban RAG nyata.
+
+### B5 — Daftar siswa pasif
+- `UserDAO.findInactiveStudents(days, limit)` (aktivitas terakhir = `submissions` ∪
+  `attendance_records`), `AdminServlet?action=inactiveStudents`, halaman
+  `admin/inactive-students.jsp`, menu sidebar **Siswa Pasif**, aksi "Ingatkan" (mailto).
+- **Bukti:** `AdminServlet?action=inactiveStudents` → 200 menampilkan daftar.
+
+### A1 — Lupa PIN self-service
+- Tabel baru `pin_reset_tokens` (migrasi `sql/add_pin_reset_tokens.sql`, idempoten).
+  Token acak dikirim via email, disimpan **SHA-256** (bukan plaintext), berlaku
+  **30 menit**, **sekali pakai**.
+- `ForgotPinServlet` (minta tautan → email; `?token=` → set PIN baru); halaman
+  `common/forgot-pin.jsp` & `reset-pin.jsp`; tautan "Lupa PIN?" di login;
+  `/ForgotPinServlet` ditambahkan ke daftar publik `AuthFilter` + CSRF-exempt.
+- Respons permintaan selalu generik (anti-enumerasi email). Mode demo menampilkan
+  tautan bila email belum dikonfigurasi.
+- **Bukti:** request → token; `GET ?token` → form PIN 200; `POST reset` → 302
+  `/login?pinReset=1`; token **sekali pakai** (dipakai ulang → ditolak); login PIN baru → 302 sukses.
+
+### A4 — Kwitansi pembayaran (PDF)
+- `ReceiptServlet` (iText 5, ukuran A5): kwitansi per `orderId`; hanya pemilik
+  transaksi atau admin. Tautan "Kwitansi" di riwayat checkout siswa (status selesai).
+- **Bukti:** `GET /ReceiptServlet?orderId=…` → 200 `application/pdf` (PDF valid);
+  siswa lain → **403**; order tidak ada → **404**.
+
+### Uji end-to-end penuh (transaksional)
+```
+login 3 peran (owner/pengajar/siswa)            → 302 sukses
+quiz list → start (potong kuota)                 → 200 / 302, saldo 12→11
+take exam → saveAnswer → submit → result         → 200 / {"success":true} / 302 / 200
+submission status                                → completed (skor 50)
+halaman siswa: history/attendance/leaderboard/GMeet → 200
+checkout kuota                                   → 200
+```
+
+### Kondisi akhir
+```
+mvn -B test  → 69 test, 0 gagal (62 awal + 5 UserRoleTest + 2 PinResetDAOTest)
+Fitur baru   → B4, B5, A1, A4 — semua terbukti di atas
+```
+
+> Rilis: sama seperti §9 — fitur baru **ada di kode**; live setelah `examora.war`
+> diganti & container Tomcat di-rebuild.
 

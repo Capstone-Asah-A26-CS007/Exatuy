@@ -158,6 +158,20 @@ public class TestimonialServlet extends HttpServlet {
             return;
         }
 
+        // Guard anti-spam: maksimal 1 ulasan per 24 jam untuk tiap siswa.
+        try {
+            if (testimonialDAO.countRecentByUser(user.getId(), 24) >= 1) {
+                request.getSession().setAttribute(
+                        "flashTestimonialError",
+                        "Kamu sudah mengirim ulasan hari ini. Coba lagi besok ya."
+                );
+                response.sendRedirect(dashboardURL);
+                return;
+            }
+        } catch (SQLException e) {
+            getServletContext().log("Gagal memeriksa kuota ulasan", e);
+        }
+
         Testimonial testimonial = new Testimonial();
         testimonial.setUserId(user.getId());
         testimonial.setRating(rating);

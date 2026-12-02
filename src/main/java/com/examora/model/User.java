@@ -184,6 +184,22 @@ public class User {
         return "peserta".equals(this.role);
     }
 
+    /**
+     * Owner = admin dengan tag "Owner" (D18).
+     *
+     * <p>Pemegang hak tertinggi: <b>kredensial pembayaran</b> (API key & webhook)
+     * dan tindakan destruktif (reset data quiz/absensi). Tag dibandingkan
+     * tanpa peduli huruf besar/kecil dan spasi di ujung.</p>
+     */
+    public boolean isOwner() {
+        return isAdmin() && tag != null && "Owner".equalsIgnoreCase(tag.trim());
+    }
+
+    /** Pengajar = admin yang bukan owner (mis. tag "Pengajar" atau tag lain). */
+    public boolean isPengajar() {
+        return isAdmin() && !isOwner();
+    }
+
     @Override
     public String toString() {
         return "User{" +

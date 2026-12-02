@@ -78,9 +78,13 @@ public class PaymentSettingsServlet extends HttpServlet {
             return;
         }
 
-        // Admin settings page
-        if (!currentUser.isAdmin() && !"owner".equals(currentUser.getRole())) {
-            response.sendRedirect(request.getContextPath() + "/PaymentSettingsServlet?action=checkout");
+        // Admin settings page — D18: kredensial pembayaran hanya untuk owner.
+        if (!currentUser.isOwner()) {
+            if (isAdminViewer(currentUser)) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN, "Akses ditolak: hanya owner.");
+            } else {
+                response.sendRedirect(request.getContextPath() + "/PaymentSettingsServlet?action=checkout");
+            }
             return;
         }
 
@@ -107,9 +111,9 @@ public class PaymentSettingsServlet extends HttpServlet {
             return;
         }
 
-        // Admin save settings
-        if (!currentUser.isAdmin() && !"owner".equals(currentUser.getRole())) {
-            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Akses ditolak");
+        // Admin save settings — D18: hanya owner yang boleh mengubah kredensial.
+        if (!currentUser.isOwner()) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Akses ditolak: hanya owner.");
             return;
         }
 

@@ -780,6 +780,49 @@ public class UserDAO {
     }
 
     /**
+     * Daftar siswa (role {@code peserta}) yang tidak aktif lebih dari {@code days} hari,
+     * berdasarkan aktivitas terakhir dari submissions (ujian) &amp; attendance_records.
+     * Siswa yang belum pernah aktif ikut ditampilkan (last_activity = null).
+     *
+     * @return daftar map: id, name, email, tag, gradeLevel, lastActivity (java.sql.Timestamp/null)
+     */
+    public List<Map<String, Object>> findInactiveStudents(int days, int limit) throws SQLException {
+        String sql = "SELECT u.id, u.name, u.email, u.tag, u.grade_level, latest.acted_at AS last_activity " +
+                "FROM users u " +
+                "LEFT JOIN ( " +
+                "   SELECT user_id, MAX(acted_at) AS acted_at FROM ( " +
+                "       SELECT user_id, COALESCE(last_activity_at, submitted_at, started_at) AS acted_at FROM submissions " +
+                "       UNION ALL " +
+                "       SELECT user_id, COALESCE(created_at, attendance_time) AS acted_at FROM attendance_records " +
+                "   ) x GROUP BY user_id " +
+                ") latest ON latest.user_id = u.id " +
+                "WHERE u.role = 'peserta' " +
+                "AND (latest.acted_at IS NULL OR latest.acted_at < (NOW() - INTERVAL ? DAY)) " +
+                "ORDER BY (latest.acted_at IS NULL) DESC, latest.acted_at ASC " +
+                "LIMIT ?";
+
+        List<Map<String, Object>> result = new ArrayList<>();
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, Math.max(1, days));
+            stmt.setInt(2, Math.max(1, limit));
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    Map<String, Object> row = new HashMap<>();
+                    row.put("id", rs.getInt("id"));
+                    row.put("name", rs.getString("name"));
+                    row.put("email", rs.getString("email"));
+                    row.put("tag", rs.getString("tag"));
+                    row.put("gradeLevel", rs.getString("grade_level"));
+                    row.put("lastActivity", rs.getTimestamp("last_activity"));
+                    result.add(row);
+                }
+            }
+        }
+        return result;
+    }
+
+    /**
      * Get top users by points for leaderboard
      */
     public List<Map<String, Object>> getTopUsersByPoints(int limit) throws SQLException {

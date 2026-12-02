@@ -31,6 +31,7 @@ public class CSRFProtectionFilter implements Filter {
     private static final Set<String> CSRF_EXEMPT_PATHS = new HashSet<>(Arrays.asList(
             "/LoginServlet",
             "/RegisterServlet",
+            "/ForgotPinServlet",
             "/SumopodWebhookServlet",
             "/api/ai/webhook/messaging"
     ));

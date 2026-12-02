@@ -60,6 +60,23 @@ public class TestimonialDAO {
         return testimonials;
     }
 
+    /**
+     * Hitung ulasan seorang siswa dalam {@code hours} jam terakhir — dipakai
+     * sebagai guard anti-spam (batasi satu ulasan per periode).
+     */
+    public int countRecentByUser(int userId, int hours) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM testimonials "
+                + "WHERE user_id = ? AND created_at > (NOW() - INTERVAL ? HOUR)";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, userId);
+            stmt.setInt(2, hours);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+    }
+
     // Mengambil ulasan yang sudah dipublikasikan
     public List<Testimonial> findPublished() throws SQLException {
         String sql = "SELECT t.*, u.name AS user_name " +

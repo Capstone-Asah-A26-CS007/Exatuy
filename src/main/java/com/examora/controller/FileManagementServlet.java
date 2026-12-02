@@ -141,7 +141,13 @@ public class FileManagementServlet extends HttpServlet {
 
     private Path resolveAgainst(String base, String relative) {
         if (base == null || base.isBlank()) return null;
-        Path candidate = Paths.get(base, relative).normalize();
+        // Canonical containment: path hasil resolusi WAJIB tetap di dalam base.
+        // Tanpa ini, file_path berisi "../" bisa membaca berkas di luar folder uploads.
+        Path basePath = Paths.get(base).toAbsolutePath().normalize();
+        Path candidate = basePath.resolve(relative).normalize();
+        if (!candidate.startsWith(basePath)) {
+            return null;
+        }
         return candidate;
     }
 

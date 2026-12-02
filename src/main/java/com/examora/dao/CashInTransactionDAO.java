@@ -175,6 +175,25 @@ public class CashInTransactionDAO {
     }
 
     /**
+     * Find a single transaction by its order id (for kwitansi / receipt).
+     */
+    public CashInTransaction findByOrderId(String orderId) {
+        String sql = "SELECT t.*, u.name AS student_name, u.email AS student_email, u.tag AS student_tag " +
+                     "FROM transactions t " +
+                     "LEFT JOIN users u ON t.student_id = u.id " +
+                     "WHERE t.order_id = ?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, orderId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next() ? mapRow(rs) : null;
+            }
+        } catch (SQLException e) {
+            return null;
+        }
+    }
+
+    /**
      * Create a new pending transaction (for student quota checkout).
      */
     public CashInTransaction create(CashInTransaction tx) throws SQLException {

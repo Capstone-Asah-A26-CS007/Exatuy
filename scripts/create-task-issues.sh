@@ -46,7 +46,7 @@ Diperbarui berdasarkan verifikasi langsung ke repositori & produksi `https://exa
 | **Rizal** (`FS335B6Y1938`) | `#10`, `#16`, `#17`, `#18`, `#19`, `#20`, `#24`, `#25`, `#27`, FR-002 UI | **UI AI/DS belum ada** (chatbot, grafik analitik, kartu sentimen, upload CSV), **F4** (CSV injection), **F6** (encode jawaban), **F15** (leaderboard kosong) |
 | **Andrian** (`AE211B6Y0233`) | `#1`, `#4` (model), `#6`, `#26` | **`#5` form bintang 1–5 + tabel `student_feedbacks`** (P0 terakhir), `#4` agregasi dashboard, `#30` skema |
 | **Evan** (`DS001B6Y0523`) | `#31` (data dictionary, dummy label, requirements DS), mesin `#7` di ai-service | **dataset Bank Soal/Materi**, **`POST /api/ds/upload`**, kurasi FR-002, integrasi korpus RAG |
-| **Martin** (`AE340B6Y0165`) | Lead QA (`F1`–`F12`), `prd.md`+`README.md`+`requirements.txt`, `#2`, `#3`, `#6`, `#22`, `#29`, `#31`, deployment publik, uji ponsel, `F13`, `A2`, `A3`, `D16`, `D17` | uji **end-to-end** sebelum demo, **D18** (pisah hak owner/pengajar), item roadmap B4/B5 |
+| **Martin** (`AE340B6Y0165`) | Lead QA (`F1`–`F12`), `#2/#3/#6/#22/#29/#31`, deployment publik, `F13/F14`, `A2/A3`, `D16/D17`, uji end-to-end, **D18**, hardening keamanan (path traversal + spam), roadmap `B4/B5/A1/A4` | — (semua selesai ✅) |
 
 Detail per orang ada pada issue terpisah (Rizal, Fahri, Andrian, Evan, Martin).
 
@@ -54,7 +54,7 @@ Detail per orang ada pada issue terpisah (Rizal, Fahri, Andrian, Evan, Martin).
 1. `#5` form ulasan bintang + `student_feedbacks` (Andrian) — P0 terakhir
 2. F15 leaderboard dialihkan ke data lokal (Rizal) — halaman saat ini kosong
 3. UI AI/DS (Rizal) — endpoint sudah siap
-4. Uji end-to-end + serah terima (Martin)
+4. ~~Uji end-to-end + serah terima (Martin)~~ ✅ selesai — 0 error 500 lintas 3 peran
 BODY
 )"
 
@@ -146,7 +146,7 @@ Item ini menutup dua hal sekaligus: kualitas jawaban AI (RAG) dan widget analiti
 BODY
 )"
 
-create_issue "Martin (Lead QA) — sisa task: uji end-to-end, D18, roadmap lanjutan" "$(cat <<'BODY'
+create_issue "Martin (Lead QA) — semua task selesai ✅" "$(cat <<'BODY'
 **PIC:** Amin Sumartin (`AE340B6Y0165`)
 
 ### ✅ Sudah selesai & terverifikasi
@@ -158,10 +158,21 @@ create_issue "Martin (Lead QA) — sisa task: uji end-to-end, D18, roadmap lanju
 - [x] Perbaikan alur: `A2` lanjutkan ujian tertunda · `A3` QR kode absensi · `D16` backup terjadwal + **uji restore** · `D17` reset data demo aman
 - [x] `docs/ROADMAP.md` — usulan fitur di luar 31 item
 
+### ✅ Selesai pada putaran terakhir (bukti: `docs/CODE_REVIEW.md` §9)
+- [x] **D18 — pisah hak owner vs pengajar di backend**: `User.isOwner()`, gate server `AdminServlet` (reset/settings/import), `PaymentSettingsServlet` owner-only, menu sidebar tersembunyi. **Bukti:** pengajar → **403**, owner → 200; menu sensitif hanya muncul untuk owner
+- [x] **Verifikasi keamanan** `FileManagementServlet` → **path traversal diperbaiki** (canonical containment): traversal `../` → **404**, isi di luar `uploads/` tidak bocor · `TestimonialServlet` → guard **maks 1 ulasan / 24 jam** (2 POST → 1 baris)
+- [x] **Uji end-to-end** (smoke) lintas 3 peran → **0 error 500**, 0 error kompilasi JSP. `mvn test` **67 lulus** (62 lama + 5 `UserRoleTest`)
+
+### ✅ Selesai pada putaran kelima — fitur roadmap (bukti: `docs/CODE_REVIEW.md` §10)
+- [x] **B4** aksi AI untuk soal sering salah — tombol "Bahas AI" per soal → `AiServlet action=explain`
+- [x] **B5** daftar siswa pasif — `AdminServlet?action=inactiveStudents` + menu sidebar
+- [x] **A1** lupa PIN self-service — `ForgotPinServlet` + tabel `pin_reset_tokens` (token SHA-256, sekali pakai, 30 menit)
+- [x] **A4** kwitansi pembayaran PDF — `ReceiptServlet` (pemilik transaksi / admin saja)
+- [x] Uji **end-to-end penuh**: login 3 peran → kuota dipotong 12→11 → kerjakan exam → submit → result → halaman lain — 0 error 500
+
 ### ❌ Belum selesai
-- [ ] **Uji end-to-end menjelang demo** (24–31 Des 2026): login 3 peran → beli kuota → kerjakan exam → nilai & transkrip → presensi → pengumuman → GMeet → pembayaran
-- [ ] **D18** — pemisahan hak owner vs pengajar **di backend** (URL sensitif seperti reset data & kredensial pembayaran harus ditolak server, bukan sekadar menu disembunyikan)
-- [ ] Temuan tim yang belum diverifikasi keamanannya: `FileManagementServlet` (path traversal) & `PublicTestimonialsServlet` (spam POST publik)
-- [ ] Roadmap lanjutan: `B4` aksi AI untuk soal sering salah, `B5` daftar siswa pasif, `A1` lupa PIN self-service, `A4` kwitansi PDF
+- Tidak ada item Martin yang tersisa. ✅
+
+> Catatan rilis: `https://exatuy.my.id` masih WAR lama — semua perubahan **ada di kode**, live setelah `examora.war` root diganti & `docker compose up -d --build tomcat`.
 BODY
 )"

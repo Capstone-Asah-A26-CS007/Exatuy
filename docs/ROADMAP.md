@@ -16,10 +16,10 @@ Keterangan usaha: **S** = ≤ 1 hari, **M** = 1–3 hari, **L** = > 3 hari.
 
 | # | Fitur | Masalah saat ini | Usaha | Aset yang sudah ada |
 |---|---|---|---|---|
-| A1 | **Lupa sandi/PIN self-service** | Tidak ada servlet lupa sandi — siswa yang lupa PIN harus menghubungi pengajar | M | Email massal (BulkEmail), token CSRF, tabel `users` |
+| A1 | **Lupa sandi/PIN self-service** ✅ *selesai* | `ForgotPinServlet` + tabel `pin_reset_tokens` (token SHA-256, sekali pakai, 30 menit) + tautan email; halaman `common/forgot-pin.jsp` & `reset-pin.jsp` | M | Email massal (BulkEmail), token CSRF, tabel `users` |
 | A2 | **Lanjutkan ujian yang tertunda** ✅ *selesai* | Jawaban disimpan per soal, tapi sebelumnya tidak ada tombol lanjut setelah refresh/HP mati | S | `Submission.isInProgress()`, timer server, `shouldChargeQuota()` |
 | A3 | **QR kode sesi presensi** ✅ *selesai* | Siswa mengetik kode 6 karakter manual (rawan salah, terutama anak SD) | S | `session_code`, `qrcode.min.js` (sudah di-vendor), `?code=` prefill |
-| A4 | **Kwitansi pembayaran (PDF)** | Riwayat transaksi ada, bukti bayar tidak ada | S | iText, `transactions`, `PaymentGatewayService` |
+| A4 | **Kwitansi pembayaran (PDF)** ✅ *selesai* | `ReceiptServlet` (iText 5) mengunduh kwitansi per `orderId`; hanya pemilik transaksi / admin (bukti: PDF 200, siswa lain → 403) | S |
 | A5 | **Pengingat tagihan/kuota terjadwal** | Grup email BCC dipicu manual | M | `notification_templates`, `notification_queue`, scheduler Java |
 | A6 | **Notifikasi dalam aplikasi (lonceng)** | Siswa hanya tahu pengumuman/tagihan/kuota kalau membuka dashboard | M | `information_board`, `quota_logs`, `invoices`,`notification_queue` |
 
@@ -30,8 +30,8 @@ Keterangan usaha: **S** = ≤ 1 hari, **M** = 1–3 hari, **L** = > 3 hari.
 | B1 | **Kalender kelas** | Jadwal tersebar di sesi presensi, link GMeet, dan deadline kuis | M |
 | B2 | **Rapor PDF per periode** | Transkrip & ekspor CSV ada; rapor berkop bimbel belum | S (iText sudah dipakai) |
 | B3 | **Progress baca materi** | `view_count` ada, tapi pengajar tidak tahu siapa yang belum membaca | M |
-| B4 | **Tindak lanjut soal sering salah** | `question-analytics.jsp` + `difficulty_index` ada; belum ada aksi "minta pembahasan AI" per soal | S (gateway `AiServlet` sudah jalan) |
-| B5 | **Daftar siswa pasif** | Data kehadiran/kuota/exam ada; belum ada daftar "tidak aktif ≥2 minggu" + aksi ingatkan | S |
+| B4 | **Tindak lanjut soal sering salah** ✅ *selesai* | Tombol **"Bahas AI"** per soal di `question-analytics.jsp` → modal `AiServlet?action=explain` (jawaban RAG nyata) | S |
+| B5 | **Daftar siswa pasif** ✅ *selesai* | `AdminServlet?action=inactiveStudents` + `UserDAO.findInactiveStudents(days)` + halaman + menu sidebar + aksi "Ingatkan" | S |
 
 ## C. AI & Data Science lanjutan
 
@@ -48,7 +48,7 @@ Keterangan usaha: **S** = ≤ 1 hari, **M** = 1–3 hari, **L** = > 3 hari.
 |---|---|---|---|
 | D1 | **Backup DB terjadwal + retensi + uji restore** ✅ *selesai* | `scripts/backup-db.sh` + `scripts/verify-restore.sh` + cron harian; restore terverifikasi | S |
 | D2 | **Reset data demo yang aman** ✅ *selesai* | `scripts/reset-demo-data.sh` (preview → backup → whitelist → `--confirm`) | S |
-| D3 | **Pemisahan hak owner vs pengajar** | Saat ini keduanya `admin`; menu sensitif (kredensial pembayaran, reset data) sebaiknya hanya owner | M |
+| D3 | **Pemisahan hak owner vs pengajar** ✅ *selesai* | `User.isOwner()` + gate server di `AdminServlet`/`PaymentSettingsServlet`; menu sensitif disembunyikan dari pengajar (bukti: pengajar → 403, owner → 200) | M |
 | D4 | **Kebijakan PIN** | Larangan PIN berurutan (123456) & masa berlaku opsional | S |
 | D5 | **Aksesibilitas** | Banyak tombol ikon tanpa `aria-label`; ukuran huruf/kontras untuk siswa SD | M |
 | D6 | **Upload dari kamera ponsel** | Bila siswa perlu mengirim foto tugas | S |

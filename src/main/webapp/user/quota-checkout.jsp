@@ -284,6 +284,7 @@
                                 <th class="text-center">Metode</th>
                                 <th class="text-center">Status</th>
                                 <th>Tanggal</th>
+                                <th class="text-center">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -301,6 +302,14 @@
                                 <td class="text-center small"><%= ValidationUtil.sanitizeHtml(tx.getPaymentMethod() != null ? tx.getPaymentMethod() : "QRIS") %></td>
                                 <td class="text-center"><span class="badge <%= tx.getStatusBadgeClass() %>"><%= tx.getStatusLabel() %></span></td>
                                 <td class="small text-muted"><%= tx.getFormattedCreatedAt() %></td>
+                                <td class="text-center">
+                                    <% if ("completed".equalsIgnoreCase(tx.getStatus())) { %>
+                                    <a class="btn btn-sm btn-outline-success"
+                                       href="<%= request.getContextPath() %>/ReceiptServlet?orderId=<%= java.net.URLEncoder.encode(tx.getOrderId(), "UTF-8") %>">
+                                        <i class="bi bi-receipt"></i> Kwitansi
+                                    </a>
+                                    <% } else { %><span class="text-muted small">&mdash;</span><% } %>
+                                </td>
                             </tr>
                             <% } %>
                         </tbody>
