@@ -197,7 +197,8 @@ public class PaymentSettingsServlet extends HttpServlet {
         } catch (NumberFormatException e) {
             session.setAttribute("flashError", "Gagal menyimpan pengaturan pembayaran: harga dan batas kuota harus berupa angka.");
         } catch (IllegalArgumentException e) {
-            session.setAttribute("flashError", "Gagal menyimpan pengaturan pembayaran: " + e.getMessage());
+            LOGGER.log(Level.WARNING, "Input pengaturan pembayaran tidak valid", e);
+            session.setAttribute("flashError", "Pengaturan pembayaran tidak valid. Periksa kembali input Anda.");
         } catch (Exception e) {
             LOGGER.log(Level.WARNING, "Gagal menyimpan pengaturan pembayaran", e);
             session.setAttribute("flashError", "Gagal menyimpan pengaturan pembayaran. Silakan coba lagi.");
@@ -318,7 +319,8 @@ public class PaymentSettingsServlet extends HttpServlet {
                     + "/PaymentSettingsServlet?action=pay&orderId=" + java.net.URLEncoder.encode(orderId, "UTF-8"));
             return;
         } catch (IllegalArgumentException e) {
-            session.setAttribute("flashError", "Gagal membuat pesanan kuota: " + e.getMessage());
+            LOGGER.log(Level.WARNING, "Input pesanan kuota tidak valid", e);
+            session.setAttribute("flashError", "Gagal membuat pesanan kuota. " + friendlyReason(e));
         } catch (PaymentGatewayService.ServiceException e) {
             LOGGER.log(Level.WARNING, "Tagihan tidak dapat dibuat", e);
             if (orderId != null) {
@@ -342,6 +344,14 @@ public class PaymentSettingsServlet extends HttpServlet {
         if (value == null) return null;
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    /** Pesan validasi IllegalArgumentException sudah ramah; fallback bila kosong. */
+    private static String friendlyReason(IllegalArgumentException e) {
+        String message = e.getMessage();
+        return message == null || message.isBlank()
+                ? "Silakan periksa kembali input Anda."
+                : message;
     }
 
     static int parsePoints(String value) {
@@ -447,7 +457,8 @@ public class PaymentSettingsServlet extends HttpServlet {
             paymentGatewayService.settle(orderId);
             session.setAttribute("flashSuccess", "Pembayaran pesanan " + orderId + " berhasil. Poin sudah ditambahkan.");
         } catch (IllegalArgumentException e) {
-            session.setAttribute("flashError", "Gagal memproses pembayaran: " + e.getMessage());
+            LOGGER.log(Level.WARNING, "Input konfirmasi pembayaran tidak valid", e);
+            session.setAttribute("flashError", "Gagal memproses pembayaran. " + friendlyReason(e));
         } catch (Exception e) {
             LOGGER.log(Level.WARNING, "Gagal memproses konfirmasi pembayaran", e);
             session.setAttribute("flashError", "Gagal memproses pembayaran. Silakan coba lagi.");
