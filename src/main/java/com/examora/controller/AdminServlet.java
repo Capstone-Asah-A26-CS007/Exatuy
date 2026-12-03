@@ -172,6 +172,8 @@ public class AdminServlet extends HttpServlet {
                 showEditScoreList(request, response);
             } else if ("inactiveStudents".equals(action)) {
                 showInactiveStudents(request, response);
+            } else if ("aiAnalytics".equals(action)) {
+                request.getRequestDispatcher("/admin/ai-analytics.jsp").forward(request, response);
             } else {
                 showDashboard(request, response);
             }
@@ -1891,7 +1893,12 @@ public class AdminServlet extends HttpServlet {
         String published = request.getParameter("leaderboardPublished");
 
         try {
-            if (csvUrl != null && !csvUrl.isEmpty()) {
+            if (csvUrl == null || csvUrl.isEmpty()) {
+                settingsDAO.insertSetting("leaderboard_csv_url", "");
+            } else {
+                if (!csvUrl.startsWith("https://") && !csvUrl.startsWith("http://")) {
+                    throw new IllegalArgumentException("URL CSV leaderboard harus diawali http:// atau https://");
+                }
                 settingsDAO.insertSetting("leaderboard_csv_url", csvUrl);
             }
             // Persist the default tag. "all" / empty means no default filter.

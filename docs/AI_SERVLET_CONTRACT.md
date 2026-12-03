@@ -119,11 +119,48 @@ Catatan UI: jika `blocked:true` atau `intent:"out_of_context"`, tampilkan
 
 ---
 
+## 4. `analytics` — analitik DS & prediksi siswa berisiko (khusus admin)
+
+**Request** (`GET /AiServlet?action=analytics&gradeLevel=SD-4&topN=20` atau `POST`)
+
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `action` | string | ya | `analytics` |
+| `gradeLevel` | string | tidak | filter jenjang (`SD-4`, `SMP-8`, dst.) |
+| `topN` | int | tidak | batas jumlah siswa berisiko (`1..50`, default `20`) |
+
+**Response sukses**: meneruskan payload `GET /api/ds/analytics` (`dummy_data`, `kpi`, `hardest_topics`, `at_risk_students`, `model_comparison`, `recommendations`) dengan `"available": true`.
+
+---
+
+## 5. `uploadAnalytics` — validasi & unggah dataset CSV/JSON DS (khusus admin)
+
+**Request** (`POST /AiServlet?action=uploadAnalytics`, `multipart/form-data` atau teks)
+
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `action` | string | ya | `uploadAnalytics` |
+| `datasetFile` | file | ya* | berkas `.csv` / `.json` (maks. 5 MB) |
+| Header `X-CSRF-Token` | string | ya | token CSRF sesi |
+
+Memvalidasi kolom wajib Data Dictionary (`student_id`, `grade_level`, `attendance_rate`, `avg_time_per_question`, `topic_error_rate`, `completed_exams`, `avg_score`) lalu meneruskan ke `POST /api/ds/upload`. Jika endpoint DS belum aktif atau tidak terjangkau, mengembalikan ringkasan validasi lokal (`available:false`, `fallback:true`, `localSummary`).
+
+---
+
+## 6. `sentimentSummary` — ringkasan sentimen ulasan siswa (khusus admin)
+
+**Request** (`GET /AiServlet?action=sentimentSummary` atau `POST`)
+
+Membaca `student_feedbacks` bila tersedia, atau fallback ke `testimonials` + klasifikasi `POST /api/ai/sentiment`. Mengembalikan `total`, `positif`, `negatif`, `positifPercent`, `negatifPercent`, `avgRating`, `source`, `studentFeedbacksTableReady`, dan `recent[]`.
+
+---
+
 ## Kode error
 
 | Kondisi | HTTP | Body |
 |---|---|---|
 | Belum login | 401 | `{ "available": false, "error": "Silakan masuk terlebih dahulu." }` |
+| Bukan admin (aksi khusus admin) | 403 | `{ "available": false, "error": "Akses khusus pengajar/admin." }` |
 | Aksi/parameter tidak valid | 400 | `{ "available": false, "error": "…" }` |
 
 ---
