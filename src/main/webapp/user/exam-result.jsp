@@ -8,6 +8,13 @@
 <%@ page import="java.util.List" %>
 <%@ page import="java.time.ZoneId" %>
 <%@ page import="java.time.format.DateTimeFormatter" %>
+<%!
+    private static String attrEsc(String s) {
+        if (s == null) return "";
+        return s.replace("&", "&amp;").replace("\"", "&quot;")
+                .replace("<", "&lt;").replace(">", "&gt;").replace("'", "&#39;");
+    }
+%>
 <%
     User currentUser = (User) session.getAttribute("user");
     if (currentUser == null) {
@@ -45,6 +52,13 @@
 
     ZoneId jakartaZone = ZoneId.of("Asia/Jakarta");
     DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("dd MMM yyyy").withZone(jakartaZone);
+
+    String resultCsrfToken = (String) session.getAttribute("csrfToken");
+    if (resultCsrfToken == null) {
+        resultCsrfToken = java.util.UUID.randomUUID().toString();
+        session.setAttribute("csrfToken", resultCsrfToken);
+    }
+    String studentGradeLevel = currentUser.getGradeLevel() != null ? currentUser.getGradeLevel().trim() : "";
 %>
 <!DOCTYPE html>
 <html lang="id">
@@ -183,6 +197,21 @@
                             </p>
                         </div>
                         <% } %>
+                        <% if (!hideCorrectAnswers) { %>
+                        <div class="mt-3">
+                            <button type="button" class="btn btn-sm btn-outline-primary btn-student-ai-explain"
+                                    data-question="<%= attrEsc(ans.getQuestionText()) %>"
+                                    data-opt-a="<%= attrEsc(ans.getOptionA()) %>"
+                                    data-opt-b="<%= attrEsc(ans.getOptionB()) %>"
+                                    data-opt-c="<%= attrEsc(ans.getOptionC()) %>"
+                                    data-opt-d="<%= attrEsc(ans.getOptionD()) %>"
+                                    data-student="<%= attrEsc(userAnswer) %>"
+                                    data-correct="<%= attrEsc(ans.getCorrectAnswer()) %>"
+                                    data-subject="<%= attrEsc(quiz != null ? quiz.getEffectiveSubject() : "") %>">
+                                <i class="bi bi-stars me-1"></i>Bahas dengan Kakak Tutor AI
+                            </button>
+                        </div>
+                        <% } %>
                     </div>
                 </div>
                 <% }
@@ -213,6 +242,104 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Modal Pembahasan Kakak Tutor AI (FR-005 #1) -->
+    <div class="modal fade" id="studentAiExplainModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title text-white"><i class="bi bi-stars me-2"></i>Pembahasan Kakak Tutor AI</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted mb-2 text-break" id="studentAiQuestion"></p>
+                    <div id="studentAiBody" class="text-break"></div>
+                </div>
+                <div class="modal-footer">
+                    <span class="small text-muted me-auto" id="studentAiMeta"></span>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            var modalEl = document.getElementById('studentAiExplainModal');
+            if (!modalEl) return;
+            var modal = new bootstrap.Modal(modalEl);
+            var qEl = document.getElementById('studentAiQuestion');
+            var bodyEl = document.getElementById('studentAiBody');
+            var metaEl = document.getElementById('studentAiMeta');
+            var csrfToken = '<%= resultCsrfToken %>';
+            var gradeLevel = '<%= attrEsc(studentGradeLevel) %>';
+
+            document.querySelectorAll('.btn-student-ai-explain').forEach(function (btn) {
+                btn.addEventListener('click', async function () {
+                    var question = btn.dataset.question || '';
+                    qEl.textContent = question;
+                    bodyEl.textContent = 'Meminta pembahasan ramah anak dari Kakak Tutor AI...';
+                    metaEl.textContent = '';
+                    modal.show();
+
+                    var params = new URLSearchParams();
+                    params.append('action', 'explain');
+                    params.append('question', question);
+                    [btn.dataset.optA, btn.dataset.optB, btn.dataset.optC, btn.dataset.optD].forEach(function (opt) {
+                        if (opt) params.append('options', opt);
+                    });
+                    if (btn.dataset.student) params.append('studentAnswer', btn.dataset.student);
+                    if (btn.dataset.correct) params.append('correctAnswer', btn.dataset.correct);
+                    if (btn.dataset.subject) params.append('subject', btn.dataset.subject);
+                    if (gradeLevel) params.append('gradeLevel', gradeLevel);
+                    params.append('csrfToken', csrfToken);
+
+                    try {
+                        var res = await fetch('../AiServlet', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/x-www-form-urlencoded',
+                                'X-CSRF-Token': csrfToken
+                            },
+                            body: params.toString()
+                        });
+                        var data = await res.json();
+                        bodyEl.innerHTML = '';
+                        var p = document.createElement('p');
+                        p.textContent = data.explanation || data.reply || 'Pembahasan belum tersedia.';
+                        bodyEl.appendChild(p);
+
+                        if (Array.isArray(data.steps) && data.steps.length) {
+                            var ol = document.createElement('ol');
+                            data.steps.forEach(function (s) {
+                                var li = document.createElement('li');
+                                li.textContent = s;
+                                ol.appendChild(li);
+                            });
+                            bodyEl.appendChild(ol);
+                        }
+                        if (Array.isArray(data.sources) && data.sources.length) {
+                            var h = document.createElement('div');
+                            h.className = 'fw-semibold mt-3 small';
+                            h.textContent = 'Sumber materi:';
+                            bodyEl.appendChild(h);
+                            var ul = document.createElement('ul');
+                            ul.className = 'small text-muted mb-0';
+                            data.sources.forEach(function (src) {
+                                var li = document.createElement('li');
+                                li.textContent = src.title || src.doc_id || 'materi';
+                                ul.appendChild(li);
+                            });
+                            bodyEl.appendChild(ul);
+                        }
+                        metaEl.textContent = 'Sumber: ' + (data.provider || (data.fallback ? 'fallback' : 'ai'));
+                    } catch (err) {
+                        bodyEl.textContent = 'Gagal menghubungi layanan AI. Silakan coba lagi.';
+                    }
+                });
+            });
+        })();
+    </script>
 
     <!-- Google Drive Modal -->
     <% if (hasSafeGdriveLink) { %>

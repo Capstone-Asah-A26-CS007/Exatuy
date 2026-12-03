@@ -67,6 +67,13 @@
     int quotaBalance = currentUser.getQuotaBalance();
     int maxQuota = 12;
     String quotaBadgeClass = quotaBalance == 0 ? "bg-danger text-white" : (quotaBalance <= 3 ? "bg-warning text-dark" : "bg-success text-white");
+
+    String dashCsrfToken = (String) session.getAttribute("csrfToken");
+    if (dashCsrfToken == null) {
+        dashCsrfToken = java.util.UUID.randomUUID().toString();
+        session.setAttribute("csrfToken", dashCsrfToken);
+    }
+    String studentGradeLevel = currentUser.getGradeLevel() != null ? currentUser.getGradeLevel().trim() : "";
 %>
 <!DOCTYPE html>
 <html lang="id">
@@ -123,7 +130,10 @@
                 <div class="row align-items-center">
                     <div class="col-md-8">
                         <h1 class="h2 mb-2 text-white">Selamat Datang, <%= ValidationUtil.sanitizeHtml(currentUser.getName()) %>!</h1>
-                        <p class="mb-0 opacity-75">Siap untuk memulai ujian? Pilih quiz yang tersedia di bawah ini.</p>
+                        <p class="mb-3 opacity-75">Siap untuk memulai ujian? Pilih quiz yang tersedia atau tanya Kakak Tutor AI.</p>
+                        <button type="button" class="btn btn-light btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#aiTutorModal">
+                            <i class="bi bi-stars text-primary me-1"></i>Tanya Kakak Tutor AI
+                        </button>
                     </div>
                     <div class="col-md-4 text-end">
                         <i class="bi bi-mortarboard-fill" style="font-size: 4rem; opacity: 0.3;"></i>
@@ -508,6 +518,235 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Floating Chatbot Launcher + Modal Tanya Kakak Tutor AI (FR-005 #2) -->
+    <button type="button"
+            class="btn btn-primary rounded-pill shadow-lg position-fixed d-flex align-items-center gap-2 px-3 py-2"
+            style="bottom: 1.25rem; right: 1.25rem; z-index: 1040;"
+            data-bs-toggle="modal" data-bs-target="#aiTutorModal"
+            aria-label="Buka Chatbot Tanya Tutor AI">
+        <i class="bi bi-stars"></i>
+        <span class="d-none d-sm-inline fw-semibold">Tanya Tutor AI</span>
+    </button>
+
+    <div class="modal fade" id="aiTutorModal" tabindex="-1" aria-labelledby="aiTutorModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-primary text-white">
+                    <div>
+                        <h5 class="modal-title mb-0 text-white" id="aiTutorModalTitle">
+                            <i class="bi bi-robot me-2"></i>Kakak Tutor Mentari (AI)
+                        </h5>
+                        <small class="opacity-75">Bantu materi pelajaran SD/SMP, kuota, &amp; info exam</small>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <label for="aiChatGrade" class="visually-hidden">Jenjang Kelas</label>
+                        <select id="aiChatGrade" class="form-select form-select-sm" style="width: auto;">
+                            <option value="">Umum</option>
+                            <option value="SD-3" <%= "SD-3".equalsIgnoreCase(studentGradeLevel) ? "selected" : "" %>>SD-3</option>
+                            <option value="SD-4" <%= "SD-4".equalsIgnoreCase(studentGradeLevel) ? "selected" : "" %>>SD-4</option>
+                            <option value="SD-5" <%= "SD-5".equalsIgnoreCase(studentGradeLevel) ? "selected" : "" %>>SD-5</option>
+                            <option value="SD-6" <%= "SD-6".equalsIgnoreCase(studentGradeLevel) ? "selected" : "" %>>SD-6</option>
+                            <option value="SMP-7" <%= "SMP-7".equalsIgnoreCase(studentGradeLevel) ? "selected" : "" %>>SMP-7</option>
+                            <option value="SMP-8" <%= "SMP-8".equalsIgnoreCase(studentGradeLevel) ? "selected" : "" %>>SMP-8</option>
+                            <option value="SMP-9" <%= "SMP-9".equalsIgnoreCase(studentGradeLevel) ? "selected" : "" %>>SMP-9</option>
+                        </select>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                </div>
+                <div class="modal-body bg-light">
+                    <!-- Quick suggestion chips -->
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <button type="button" class="btn btn-sm btn-outline-primary ai-quick-prompt"
+                                data-prompt="Kak, jelaskan cara menjumlahkan pecahan dengan penyebut berbeda">
+                            Penjumlahan pecahan
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-primary ai-quick-prompt"
+                                data-prompt="Apa saja bahan utama dan hasil fotosintesis?">
+                            Proses fotosintesis
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary ai-quick-prompt"
+                                data-prompt="Bagaimana aturan kuota 12 poin setiap bulan?">
+                            Info kuota 12 poin
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary ai-quick-prompt"
+                                data-prompt="Di mana saya bisa melihat jadwal pengumuman terbaru?">
+                            Jadwal pengumuman
+                        </button>
+                    </div>
+
+                    <!-- Chat thread -->
+                    <div id="aiChatMessages" class="d-flex flex-column gap-3 p-2"
+                         style="min-height: 240px; max-height: 46vh; overflow-y: auto;">
+                        <div class="align-self-start bg-white border rounded-3 p-3 shadow-sm" style="max-width: 88%;">
+                            <div class="small fw-bold text-primary mb-1">
+                                <i class="bi bi-stars me-1"></i>Kakak Tutor Mentari
+                            </div>
+                            <div class="small mb-0">
+                                Halo <%= ValidationUtil.sanitizeHtml(currentUser.getName()) %>! Ada materi Matematika, IPA, Bahasa Indonesia, atau pertanyaan seputar kuota &amp; jadwal yang ingin kamu tanyakan?
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-white flex-column align-items-stretch gap-2">
+                    <form id="aiChatForm" class="d-flex gap-2 w-100">
+                        <label for="aiChatInput" class="visually-hidden">Tulis pertanyaan untuk Kakak Tutor AI</label>
+                        <input type="text" class="form-control" id="aiChatInput" maxlength="2000"
+                               placeholder="Ketik pertanyaan belajarmu di sini..." required>
+                        <button type="submit" class="btn btn-primary px-3" id="aiChatSendBtn">
+                            <i class="bi bi-send-fill"></i>
+                        </button>
+                    </form>
+                    <small class="text-muted">Kakak Tutor hanya menjawab topik belajar bimbel, pembahasan soal, kuota, dan jadwal.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function initAiTutorChatbot() {
+            var form = document.getElementById('aiChatForm');
+            var input = document.getElementById('aiChatInput');
+            var sendBtn = document.getElementById('aiChatSendBtn');
+            var messagesEl = document.getElementById('aiChatMessages');
+            var gradeSelect = document.getElementById('aiChatGrade');
+            if (!form || !input || !messagesEl) return;
+
+            var csrfToken = '<%= dashCsrfToken %>';
+
+            function appendBubble(role, text, meta) {
+                var wrap = document.createElement('div');
+                wrap.className = role === 'user'
+                    ? 'align-self-end bg-primary text-white rounded-3 p-3 shadow-sm text-break'
+                    : 'align-self-start bg-white border rounded-3 p-3 shadow-sm text-break';
+                wrap.style.maxWidth = '88%';
+                wrap.style.wordBreak = 'break-word';
+
+                if (role === 'assistant') {
+                    var head = document.createElement('div');
+                    head.className = 'd-flex flex-wrap align-items-center gap-2 mb-1';
+                    var title = document.createElement('span');
+                    title.className = 'small fw-bold ' + (meta && meta.blocked ? 'text-warning' : 'text-primary');
+                    title.textContent = 'Kakak Tutor Mentari';
+                    head.appendChild(title);
+
+                    if (meta && meta.intent) {
+                        var intentBadge = document.createElement('span');
+                        intentBadge.className = 'badge ' + (meta.blocked ? 'bg-warning text-dark' : 'bg-light text-dark border');
+                        intentBadge.textContent = meta.blocked ? 'Di luar topik belajar' : meta.intent;
+                        head.appendChild(intentBadge);
+                    }
+                    if (meta && meta.fallback) {
+                        var fbBadge = document.createElement('span');
+                        fbBadge.className = 'badge bg-secondary';
+                        fbBadge.textContent = 'Fallback';
+                        head.appendChild(fbBadge);
+                    }
+                    wrap.appendChild(head);
+                }
+
+                var body = document.createElement('div');
+                body.className = 'small';
+                body.style.whiteSpace = 'pre-wrap';
+                body.textContent = text;
+                wrap.appendChild(body);
+
+                if (meta && Array.isArray(meta.sources) && meta.sources.length > 0 && !meta.blocked) {
+                    var srcWrap = document.createElement('div');
+                    srcWrap.className = 'mt-2 pt-2 border-top small text-muted';
+                    var srcTitle = document.createElement('div');
+                    srcTitle.className = 'fw-semibold mb-1';
+                    srcTitle.textContent = 'Sumber materi:';
+                    srcWrap.appendChild(srcTitle);
+                    var ul = document.createElement('ul');
+                    ul.className = 'mb-0 ps-3';
+                    meta.sources.slice(0, 3).forEach(function (src) {
+                        var li = document.createElement('li');
+                        var label = src.title || src.doc_id || 'Materi Kurikulum';
+                        if (src.grade_level) label += ' (' + src.grade_level + ')';
+                        li.textContent = label;
+                        ul.appendChild(li);
+                    });
+                    srcWrap.appendChild(ul);
+                    wrap.appendChild(srcWrap);
+                }
+
+                messagesEl.appendChild(wrap);
+                messagesEl.scrollTop = messagesEl.scrollHeight;
+                return wrap;
+            }
+
+            async function sendMessage(msgText) {
+                var trimmed = (msgText || '').trim();
+                if (!trimmed) return;
+
+                appendBubble('user', trimmed, null);
+                input.value = '';
+                sendBtn.disabled = true;
+
+                var loadingBubble = appendBubble('assistant', 'Kakak Tutor sedang mengetik...', null);
+
+                var params = new URLSearchParams({
+                    action: 'chat',
+                    message: trimmed,
+                    csrfToken: csrfToken
+                });
+                if (gradeSelect && gradeSelect.value) {
+                    params.append('gradeLevel', gradeSelect.value);
+                }
+
+                try {
+                    var res = await fetch('<%= request.getContextPath() %>/AiServlet', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                            'X-CSRF-Token': csrfToken
+                        },
+                        body: params.toString()
+                    });
+                    var data = await res.json();
+                    loadingBubble.remove();
+
+                    if (data.error) {
+                        appendBubble('assistant', data.error, { blocked: true });
+                        return;
+                    }
+                    if (data.available === false || data.fallback === true) {
+                        appendBubble('assistant',
+                            data.reply || data.answer || 'Maaf, asisten AI sedang tidak tersedia. Silakan coba lagi nanti.',
+                            { fallback: true });
+                        return;
+                    }
+
+                    var isBlocked = Boolean(data.blocked) || data.intent === 'out_of_context';
+                    var answerText = data.answer || data.reply || 'Maaf, Kakak Tutor belum dapat menjawab pertanyaan itu.';
+                    appendBubble('assistant', answerText, {
+                        intent: data.intent,
+                        blocked: isBlocked,
+                        sources: data.sources,
+                        fallback: data.provider === 'fallback'
+                    });
+                } catch (err) {
+                    loadingBubble.remove();
+                    appendBubble('assistant', 'Gagal menghubungi Kakak Tutor AI. Periksa koneksimu lalu coba lagi.', { fallback: true });
+                } finally {
+                    sendBtn.disabled = false;
+                    input.focus();
+                }
+            }
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                sendMessage(input.value);
+            });
+
+            document.querySelectorAll('.ai-quick-prompt').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    sendMessage(btn.getAttribute('data-prompt') || '');
+                });
+            });
+        })();
+    </script>
     <script>
         function showStartQuizModal(quizId, title, duration, questions) {
             document.getElementById('modalQuizTitle').textContent = title;
