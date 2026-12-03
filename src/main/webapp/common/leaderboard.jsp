@@ -99,10 +99,18 @@
     Boolean filterFromDefault = (Boolean) request.getAttribute("filterFromDefault");
     String defaultTag = (String) request.getAttribute("defaultTag");
     String error = (String) request.getAttribute("error");
+    String warning = (String) request.getAttribute("warning");
     Boolean unpublished = (Boolean) request.getAttribute("unpublished");
     Boolean published = (Boolean) request.getAttribute("published");
+    Boolean isLocalSource = (Boolean) request.getAttribute("isLocalSource");
+    String dataSourceLabel = (String) request.getAttribute("dataSourceLabel");
+    @SuppressWarnings("unchecked")
+    Map<String, String> quizTitles = (Map<String, String>) request.getAttribute("quizTitles");
     if (unpublished == null) unpublished = false;
     if (published == null) published = true;
+    if (isLocalSource == null) isLocalSource = true;
+    if (dataSourceLabel == null || dataSourceLabel.isEmpty()) dataSourceLabel = "Database Lokal Exatuy";
+    if (quizTitles == null) quizTitles = Map.of();
 
     if (rows == null) rows = List.of();
     if (headers == null) headers = List.of();
@@ -251,13 +259,26 @@
             <div class="text-end" style="opacity:.85;font-size:.76rem;">
                 <i class="bi bi-clock me-1"></i>Diperbarui: <%= new SimpleDateFormat("dd MMM yyyy, HH:mm").format(fetchedAt) %>
                 <br>
-                <span class="badge bg-light text-dark"><i class="bi bi-arrow-clockwise me-1"></i>Auto-refresh <%= cacheTtl %> menit</span>
+                <span class="badge bg-light text-dark">
+                    <% if (isLocalSource) { %>
+                    <i class="bi bi-database-check me-1"></i>Data Lokal Real-time
+                    <% } else { %>
+                    <i class="bi bi-arrow-clockwise me-1"></i>Auto-refresh <%= cacheTtl %> menit
+                    <% } %>
+                </span>
             </div>
         </div>
 
         <% if (error != null) { %>
         <div class="alert alert-danger text-break" style="word-break: break-word;">
             <i class="bi bi-exclamation-triangle me-2"></i><%= ValidationUtil.sanitizeHtml(error) %>
+        </div>
+        <% } %>
+
+        <% if (warning != null) { %>
+        <div class="alert alert-warning alert-dismissible fade show text-break" style="word-break: break-word;">
+            <i class="bi bi-info-circle me-2"></i><%= ValidationUtil.sanitizeHtml(warning) %>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
         </div>
         <% } %>
 
@@ -362,7 +383,11 @@
                 </div>
                 <div class="podium-total"><%= totalScore >= 0 ? fmtNum(totalVal) : "&ndash;" %></div>
                 <div class="podium-sub">
+                    <% if (numChallenges > 0) { %>
                     Total dari <%= numChallenges %> challenge<%= avgVal != null && !avgVal.isEmpty() ? " &middot; Rata² " + fmtNum(avgVal) : "" %>
+                    <% } else { %>
+                    Total Poin Belajar
+                    <% } %>
                 </div>
             </div>
             <% } %>
@@ -382,8 +407,11 @@
                                 <% if (isAdmin && phoneCol != null) { %>
                                 <th class="center" style="width: 80px;">HP</th>
                                 <% } %>
-                                <% for (String sc : scoreCols) { %>
-                                <th class="center" title="Challenge <%= esc(sc) %>"><%= esc(sc) %></th>
+                                <% for (String sc : scoreCols) {
+                                       String qTitle = quizTitles.get(sc);
+                                       String thTitle = qTitle != null ? qTitle : ("Challenge " + sc);
+                                %>
+                                <th class="center" title="<%= esc(thTitle) %>"><%= esc(sc) %></th>
                                 <% } %>
                                 <% if (totalCol != null) { %>
                                 <th class="center" style="width: 80px;">Total</th>
@@ -439,7 +467,7 @@
                     <i class="bi bi-people me-1"></i><%= rows.size() %> peserta ditampilkan
                 </span>
                 <span class="small text-muted">
-                    <i class="bi bi-google me-1"></i>Sumber: Google Sheets
+                    <i class="bi <%= isLocalSource ? "bi-database-fill-check" : "bi-google" %> me-1"></i>Sumber: <%= esc(dataSourceLabel) %>
                 </span>
             </div>
         </div>

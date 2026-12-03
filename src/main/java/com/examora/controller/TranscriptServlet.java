@@ -5,6 +5,7 @@ import com.examora.dao.SettingsDAO;
 import com.examora.dao.SubmissionDAO;
 import com.examora.model.Quiz;
 import com.examora.model.User;
+import com.examora.util.CsvUtil;
 import com.examora.service.UserService;
 
 import jakarta.servlet.ServletException;
@@ -432,7 +433,7 @@ public class TranscriptServlet extends HttpServlet {
         StringBuilder header = new StringBuilder();
         header.append("No,Nama,Email,Tag");
         for (Quiz q : columnQuizzes) {
-            header.append(",").append(escapeCSV(q.getTitle()));
+            header.append(",").append(CsvUtil.escape(q.getTitle()));
         }
         header.append(",Selesai,Rata-rata");
         writer.println(header.toString());
@@ -446,9 +447,9 @@ public class TranscriptServlet extends HttpServlet {
 
             StringBuilder line = new StringBuilder();
             line.append(no++).append(",");
-            line.append(escapeCSV(asString(u.get("userName")))).append(",");
-            line.append(escapeCSV(asString(u.get("userEmail")))).append(",");
-            line.append(escapeCSV(asString(u.get("userTag"))));
+            line.append(CsvUtil.escape(asString(u.get("userName")))).append(",");
+            line.append(CsvUtil.escape(asString(u.get("userEmail")))).append(",");
+            line.append(CsvUtil.escape(asString(u.get("userTag"))));
 
             double sum = 0;
             int count = 0;
@@ -667,14 +668,6 @@ public class TranscriptServlet extends HttpServlet {
 
     private String asString(Object o) {
         return o == null ? "" : o.toString();
-    }
-
-    private String escapeCSV(String value) {
-        if (value == null) return "";
-        if (value.contains(",") || value.contains("\"") || value.contains("\n")) {
-            return "\"" + value.replace("\"", "\"\"") + "\"";
-        }
-        return value;
     }
 
     private String escapeHTML(String value) {

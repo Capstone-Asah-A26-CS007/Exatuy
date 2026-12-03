@@ -289,7 +289,7 @@
                                 <input type="hidden" name="action" value="updateLeaderboardSettings">
                                 <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
                                 <!-- Re-submit current CSV URL + tag so they aren't wiped -->
-                                <input type="hidden" name="leaderboardCsvUrl" value="${not empty settings['leaderboard_csv_url'] ? settings['leaderboard_csv_url'] : 'https://docs.google.com/spreadsheets/d/1hnEJS2rQFudsxc0QWAdcPtzDE7I2ZI3mz0OYHSxmoLQ/export?format=csv&gid=278631504'}">
+                                <input type="hidden" name="leaderboardCsvUrl" value="${settings['leaderboard_csv_url']}">
                                 <input type="hidden" name="leaderboardDefaultTag" value="<%= leaderboardDefaultTag %>">
                                 <% if (leaderboardPublished) { %>
                                 <input type="hidden" name="leaderboardPublished" value="false">
@@ -313,17 +313,17 @@
 
                             <div class="alert alert-info small py-2">
                                 <i class="bi bi-info-circle me-1"></i>
-                                URL CSV dari Google Sheets yang akan ditampilkan di halaman Leaderboard.
-                                Pastikan sheet bersifat publik (Anyone with link can view).
+                                Secara default Leaderboard menggunakan <strong>Data Lokal Exatuy</strong> (poin &amp; nilai kuis dari database).
+                                URL CSV eksternal bersifat opsional dan otomatis fallback ke data lokal jika gagal dimuat.
                             </div>
 
                             <div class="mb-3">
-                                <label for="leaderboardCsvUrl" class="form-label">URL Export CSV Google Sheets</label>
+                                <label for="leaderboardCsvUrl" class="form-label">URL Export CSV Eksternal (Opsional)</label>
                                 <input type="url" class="form-control" id="leaderboardCsvUrl" name="leaderboardCsvUrl"
-                                       value="${not empty settings['leaderboard_csv_url'] ? settings['leaderboard_csv_url'] : 'https://docs.google.com/spreadsheets/d/1hnEJS2rQFudsxc0QWAdcPtzDE7I2ZI3mz0OYHSxmoLQ/export?format=csv&gid=278631504'}"
-                                       placeholder="https://docs.google.com/spreadsheets/d/XXXXX/export?format=csv&gid=XXXXX">
+                                       value="${settings['leaderboard_csv_url']}"
+                                       placeholder="Kosongkan untuk memakai data lokal Exatuy">
                                 <div class="form-text">
-                                    Format: <code>https://docs.google.com/spreadsheets/d/<i>DOC_ID</i>/export?format=csv&gid=<i>TAB_ID</i></code>
+                                    Biarkan kosong untuk menggunakan database lokal Exatuy. Jika diisi URL Google Sheets, pastikan sheet bersifat publik.
                                 </div>
                             </div>
 

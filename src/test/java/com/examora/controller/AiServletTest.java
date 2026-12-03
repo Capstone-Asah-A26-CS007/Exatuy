@@ -2,6 +2,8 @@ package com.examora.controller;
 
 import com.examora.model.User;
 import com.examora.service.AiServiceClient;
+import com.examora.service.SentimentSummaryService;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -55,6 +57,127 @@ class AiServletTest {
         assertTrue(json.contains("\"available\":false"), json);
         assertTrue(json.contains("Pesan tidak boleh kosong"), json);
         verify(ai, never()).chat(anyString(), anyInt(), anyString(), anyString());
+    }
+
+    @Test
+    void analyticsIsForbiddenForStudents() throws Exception {
+        AiServiceClient ai = mock(AiServiceClient.class);
+        AiServlet servlet = new AiServlet(ai);
+
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        HttpServletResponse response = mock(HttpServletResponse.class);
+        HttpSession session = mock(HttpSession.class);
+        User student = new User();
+        student.setId(7);
+        student.setRole("peserta");
+
+        when(request.getSession()).thenReturn(session);
+        when(session.getAttribute("user")).thenReturn(student);
+        when(request.getParameter("action")).thenReturn("analytics");
+
+        StringWriter buffer = new StringWriter();
+        when(response.getWriter()).thenReturn(new PrintWriter(buffer));
+
+        servlet.doGet(request, response);
+
+        verify(response).setStatus(HttpServletResponse.SC_FORBIDDEN);
+        assertTrue(buffer.toString().contains("Akses khusus pengajar"), buffer.toString());
+        verifyNoInteractions(ai);
+    }
+
+    @Test
+    void analyticsReturnsDataAndFallsBackForAdmin() throws Exception {
+        AiServiceClient ai = mock(AiServiceClient.class);
+        JsonObject payload = new JsonObject();
+        payload.addProperty("dummy_data", true);
+        payload.add("hardest_topics", new JsonArray());
+        when(ai.analytics(null, 20)).thenReturn(payload);
+
+        AiServlet servlet = new AiServlet(ai);
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        HttpServletResponse response = mock(HttpServletResponse.class);
+        HttpSession session = mock(HttpSession.class);
+        User admin = new User();
+        admin.setId(1);
+        admin.setRole("admin");
+
+        when(request.getSession()).thenReturn(session);
+        when(session.getAttribute("user")).thenReturn(admin);
+        when(request.getParameter("action")).thenReturn("analytics");
+
+        StringWriter okBuf = new StringWriter();
+        when(response.getWriter()).thenReturn(new PrintWriter(okBuf));
+        servlet.doGet(request, response);
+        assertTrue(okBuf.toString().contains("\"available\":true"), okBuf.toString());
+        assertTrue(okBuf.toString().contains("\"dummy_data\":true"), okBuf.toString());
+
+        when(ai.analytics(null, 20)).thenThrow(new IOException("down"));
+        StringWriter fbBuf = new StringWriter();
+        when(response.getWriter()).thenReturn(new PrintWriter(fbBuf));
+        servlet.doGet(request, response);
+        assertTrue(fbBuf.toString().contains("\"available\":false"), fbBuf.toString());
+        assertTrue(fbBuf.toString().contains("\"fallback\":true"), fbBuf.toString());
+    }
+
+    @Test
+    void uploadAnalyticsValidatesSchemaAndHandlesUpstream404Softly() throws Exception {
+        AiServiceClient ai = mock(AiServiceClient.class);
+        when(ai.uploadAnalyticsDataset(anyString(), any(), any()))
+                .thenThrow(new AiServiceClient.AiHttpException(404, "Not Found", "404"));
+
+        AiServlet servlet = new AiServlet(ai);
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        HttpServletResponse response = mock(HttpServletResponse.class);
+        HttpSession session = mock(HttpSession.class);
+        User admin = new User();
+        admin.setId(1);
+        admin.setRole("admin");
+
+        when(request.getSession()).thenReturn(session);
+        when(session.getAttribute("user")).thenReturn(admin);
+        when(request.getParameter("action")).thenReturn("uploadAnalytics");
+        when(request.getParameter("fileName")).thenReturn("students.csv");
+        when(request.getParameter("datasetContent")).thenReturn(
+                "student_id,grade_level,attendance_rate,avg_time_per_question,topic_error_rate,completed_exams,avg_score\n"
+                + "1,SD-4,0.9,45,0.2,3,85\n");
+
+        StringWriter buffer = new StringWriter();
+        when(response.getWriter()).thenReturn(new PrintWriter(buffer));
+
+        servlet.doPost(request, response);
+
+        String json = buffer.toString();
+        assertTrue(json.contains("\"valid\":true"), json);
+        assertTrue(json.contains("\"uploaded\":false"), json);
+        assertTrue(json.contains("\"endpointReady\":false"), json);
+    }
+
+    @Test
+    void sentimentSummaryDelegatesToServiceForAdmin() throws Exception {
+        AiServiceClient ai = mock(AiServiceClient.class);
+        SentimentSummaryService summaryService = mock(SentimentSummaryService.class);
+        JsonObject summary = new JsonObject();
+        summary.addProperty("hasData", true);
+        summary.addProperty("total", 3);
+        when(summaryService.getSummary(1)).thenReturn(summary);
+
+        AiServlet servlet = new AiServlet(ai, summaryService);
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        HttpServletResponse response = mock(HttpServletResponse.class);
+        HttpSession session = mock(HttpSession.class);
+        User admin = new User();
+        admin.setId(1);
+        admin.setRole("admin");
+
+        when(request.getSession()).thenReturn(session);
+        when(session.getAttribute("user")).thenReturn(admin);
+        when(request.getParameter("action")).thenReturn("sentimentSummary");
+
+        StringWriter buffer = new StringWriter();
+        when(response.getWriter()).thenReturn(new PrintWriter(buffer));
+        servlet.doGet(request, response);
+
+        assertTrue(buffer.toString().contains("\"total\":3"), buffer.toString());
     }
 
     private String runChat(AiServiceClient ai, String message) throws Exception {

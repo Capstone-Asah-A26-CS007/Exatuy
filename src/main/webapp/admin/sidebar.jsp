@@ -98,6 +98,11 @@
             </a>
         </li>
         <li>
+            <a href="../AdminServlet?action=aiAnalytics" <%= requestURI.contains("AdminServlet") && queryString != null && queryString.contains("aiAnalytics") ? "class=\"active\"" : "" %>>
+                <i class="bi bi-cpu"></i>Analitik AI &amp; DS
+            </a>
+        </li>
+        <li>
             <a href="../TranscriptServlet?action=view" <%= requestURI.contains("TranscriptServlet") ? "class=\"active\"" : "" %>>
                 <i class="bi bi-card-list"></i>Transcript Nilai
             </a>

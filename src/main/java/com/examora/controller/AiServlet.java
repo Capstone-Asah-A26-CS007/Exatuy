@@ -2,18 +2,24 @@ package com.examora.controller;
 
 import com.examora.model.User;
 import com.examora.service.AiServiceClient;
+import com.examora.service.SentimentSummaryService;
+import com.examora.util.AnalyticsDatasetValidator;
 import com.examora.util.ValidationUtil;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.MultipartConfig;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.Part;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
@@ -26,14 +32,21 @@ import java.util.logging.Logger;
  * service AI tidak dapat dijangkau, servlet tetap merespons dengan
  * {@code available:false} dan pesan fallback (fail-soft), bukan HTTP 500.
  *
- * Aksi:
+ * Aksi POST:
  * <ul>
  *   <li>{@code explain} — pembahasan soal ramah anak (item #1)</li>
  *   <li>{@code chat} — chatbot intent routing (item #2)</li>
  *   <li>{@code sentiment} — label sentimen teks ulasan (item #4)</li>
+ *   <li>{@code uploadAnalytics} — validasi &amp; unggah dataset CSV/JSON ke DS (khusus admin)</li>
+ *   <li>{@code analytics} / {@code sentimentSummary} — (GET atau POST, khusus admin)</li>
  * </ul>
  */
 @WebServlet("/AiServlet")
+@MultipartConfig(
+        fileSizeThreshold = 1024 * 1024,
+        maxFileSize = 5 * 1024 * 1024,
+        maxRequestSize = 6 * 1024 * 1024
+)
 public class AiServlet extends HttpServlet {
 
     private static final Logger LOGGER = Logger.getLogger(AiServlet.class.getName());
@@ -43,15 +56,57 @@ public class AiServlet extends HttpServlet {
             + "atau tanyakan langsung ke pengajarmu.";
     private static final String FALLBACK_CHAT =
             "Maaf, asisten AI sedang tidak tersedia. Silakan coba lagi nanti.";
+    private static final String FALLBACK_ANALYTICS =
+            "Layanan analitik DS sedang tidak dapat dihubungi. Pastikan container ai-service aktif.";
 
     private final AiServiceClient ai;
+    private final SentimentSummaryService sentimentSummaryService;
 
     public AiServlet() {
         this(new AiServiceClient());
     }
 
     AiServlet(AiServiceClient ai) {
+        this(ai, new SentimentSummaryService(ai));
+    }
+
+    AiServlet(AiServiceClient ai, SentimentSummaryService sentimentSummaryService) {
         this.ai = ai;
+        this.sentimentSummaryService = sentimentSummaryService;
+    }
+
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        request.setCharacterEncoding("UTF-8");
+        response.setCharacterEncoding("UTF-8");
+        response.setContentType("application/json");
+
+        User user = (User) request.getSession().getAttribute("user");
+        if (user == null) {
+            sendError(response, HttpServletResponse.SC_UNAUTHORIZED,
+                    "Silakan masuk terlebih dahulu.");
+            return;
+        }
+
+        String action = request.getParameter("action");
+        try {
+            if ("analytics".equals(action)) {
+                if (!requireAdmin(user, response)) return;
+                handleAnalytics(request, response);
+            } else if ("sentimentSummary".equals(action)) {
+                if (!requireAdmin(user, response)) return;
+                handleSentimentSummary(response, user);
+            } else {
+                sendError(response, HttpServletResponse.SC_BAD_REQUEST,
+                        "Aksi GET tidak dikenal: " + action);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            LOGGER.log(Level.WARNING, "Permintaan AI GET diinterupsi", e);
+            sendError(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
+                    "Permintaan dibatalkan. Silakan coba lagi.");
+        }
     }
 
     @Override
@@ -76,6 +131,15 @@ public class AiServlet extends HttpServlet {
                 handleChat(request, response, user);
             } else if ("sentiment".equals(action)) {
                 handleSentiment(request, response, user);
+            } else if ("analytics".equals(action)) {
+                if (!requireAdmin(user, response)) return;
+                handleAnalytics(request, response);
+            } else if ("sentimentSummary".equals(action)) {
+                if (!requireAdmin(user, response)) return;
+                handleSentimentSummary(response, user);
+            } else if ("uploadAnalytics".equals(action)) {
+                if (!requireAdmin(user, response)) return;
+                handleUploadAnalytics(request, response);
             } else {
                 sendError(response, HttpServletResponse.SC_BAD_REQUEST,
                         "Aksi tidak dikenal: " + action);
@@ -86,6 +150,15 @@ public class AiServlet extends HttpServlet {
             sendError(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
                     "Permintaan dibatalkan. Silakan coba lagi.");
         }
+    }
+
+    private boolean requireAdmin(User user, HttpServletResponse response) throws IOException {
+        if (!user.isAdmin()) {
+            sendError(response, HttpServletResponse.SC_FORBIDDEN,
+                    "Akses khusus pengajar/admin.");
+            return false;
+        }
+        return true;
     }
 
     private void handleExplain(HttpServletRequest request, HttpServletResponse response, User user)
@@ -130,6 +203,9 @@ public class AiServlet extends HttpServlet {
         }
 
         String gradeLevel = clean(request.getParameter("gradeLevel"));
+        if (gradeLevel == null || gradeLevel.isEmpty()) {
+            gradeLevel = clean(user.getGradeLevel());
+        }
         try {
             JsonObject result = ai.chat(message, user.getId(), user.getRole(), gradeLevel);
             respondSuccess(response, result);
@@ -166,6 +242,181 @@ public class AiServlet extends HttpServlet {
         }
     }
 
+    private void handleAnalytics(HttpServletRequest request, HttpServletResponse response)
+            throws IOException, InterruptedException {
+        String gradeLevel = clean(request.getParameter("gradeLevel"));
+        Integer topNParam = ValidationUtil.parseIntegerSafe(request.getParameter("topN"), 20);
+        int topN = Math.max(1, Math.min(50, topNParam != null ? topNParam : 20));
+
+        try {
+            JsonObject result = ai.analytics(gradeLevel, topN);
+            respondSuccess(response, result);
+        } catch (IOException e) {
+            LOGGER.log(Level.WARNING, "DS analytics gagal: " + e.getMessage());
+            JsonObject fallback = new JsonObject();
+            fallback.addProperty("available", false);
+            fallback.addProperty("fallback", true);
+            fallback.addProperty("message", FALLBACK_ANALYTICS);
+            fallback.add("hardest_topics", new JsonArray());
+            fallback.add("at_risk_students", new JsonArray());
+            fallback.add("model_comparison", new JsonArray());
+            fallback.add("recommendations", new JsonArray());
+            write(response, fallback);
+        }
+    }
+
+    private void handleSentimentSummary(HttpServletResponse response, User user)
+            throws IOException, InterruptedException {
+        JsonObject summary = sentimentSummaryService.getSummary(user.getId());
+        write(response, summary);
+    }
+
+    private void handleUploadAnalytics(HttpServletRequest request, HttpServletResponse response)
+            throws IOException, ServletException, InterruptedException {
+        String fileName = null;
+        String contentType = null;
+        byte[] bytes = null;
+
+        Part filePart = null;
+        try {
+            if (request.getContentType() != null
+                    && request.getContentType().toLowerCase().startsWith("multipart/")) {
+                filePart = request.getPart("datasetFile");
+                if (filePart == null) {
+                    filePart = request.getPart("file");
+                }
+            }
+        } catch (IllegalStateException e) {
+            sendError(response, HttpServletResponse.SC_BAD_REQUEST,
+                    "Ukuran berkas melebihi batas maksimal 5 MB.");
+            return;
+        }
+
+        if (filePart != null && filePart.getSize() > 0) {
+            fileName = extractFileName(filePart);
+            contentType = filePart.getContentType();
+            try (InputStream in = filePart.getInputStream()) {
+                bytes = in.readAllBytes();
+            }
+        } else {
+            String rawContent = request.getParameter("datasetContent");
+            String rawName = clean(request.getParameter("fileName"));
+            if (rawContent != null && !rawContent.isBlank()) {
+                fileName = (rawName != null && !rawName.isEmpty()) ? rawName : "dataset.csv";
+                bytes = rawContent.getBytes(StandardCharsets.UTF_8);
+            }
+        }
+
+        if (bytes == null || bytes.length == 0) {
+            sendError(response, HttpServletResponse.SC_BAD_REQUEST,
+                    "Pilih berkas CSV atau JSON terlebih dahulu.");
+            return;
+        }
+
+        AnalyticsDatasetValidator.ValidationSummary validation =
+                AnalyticsDatasetValidator.validate(fileName, bytes);
+        if (!validation.isValid()) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            JsonObject err = new JsonObject();
+            err.addProperty("available", true);
+            err.addProperty("valid", false);
+            err.addProperty("uploaded", false);
+            err.addProperty("error", validation.getError());
+            write(response, err);
+            return;
+        }
+
+        try {
+            JsonObject upstream = ai.uploadAnalyticsDataset(fileName, bytes, contentType);
+            JsonObject out = new JsonObject();
+            out.addProperty("available", true);
+            out.addProperty("fallback", false);
+            out.addProperty("valid", true);
+            out.addProperty("uploaded", true);
+            out.add("localSummary", validation.toJson());
+            if (upstream != null) {
+                for (String key : upstream.keySet()) {
+                    out.add(key, upstream.get(key));
+                }
+            }
+            if (!out.has("message")) {
+                out.addProperty("message", "Dataset berhasil divalidasi dan diunggah ke layanan DS ("
+                        + validation.getRowCount() + " baris).");
+            }
+            write(response, out);
+        } catch (AiServiceClient.AiHttpException e) {
+            int code = e.getStatusCode();
+            if (code == 400 || code == 422) {
+                String detail = extractErrorMessage(e.getResponseBody(), e.getMessage());
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                JsonObject err = new JsonObject();
+                err.addProperty("available", true);
+                err.addProperty("valid", false);
+                err.addProperty("uploaded", false);
+                err.addProperty("error", detail);
+                write(response, err);
+                return;
+            }
+            LOGGER.log(Level.WARNING, "DS upload HTTP " + code + ": " + e.getMessage());
+            JsonObject fallback = new JsonObject();
+            fallback.addProperty("available", false);
+            fallback.addProperty("fallback", true);
+            fallback.addProperty("valid", true);
+            fallback.addProperty("uploaded", false);
+            fallback.addProperty("endpointReady", !(code == 404 || code == 405 || code == 501));
+            fallback.add("localSummary", validation.toJson());
+            fallback.addProperty("message",
+                    (code == 404 || code == 405 || code == 501)
+                            ? "Endpoint POST /api/ds/upload di layanan DS belum aktif. "
+                            + "Validasi skema lokal lulus (" + validation.getRowCount() + " baris siap diunggah)."
+                            : "Layanan DS sedang mengalami gangguan sementara. Validasi skema lokal lulus ("
+                            + validation.getRowCount() + " baris).");
+            write(response, fallback);
+        } catch (IOException e) {
+            LOGGER.log(Level.WARNING, "DS upload gagal dihubungi: " + e.getMessage());
+            JsonObject fallback = new JsonObject();
+            fallback.addProperty("available", false);
+            fallback.addProperty("fallback", true);
+            fallback.addProperty("valid", true);
+            fallback.addProperty("uploaded", false);
+            fallback.addProperty("endpointReady", false);
+            fallback.add("localSummary", validation.toJson());
+            fallback.addProperty("message",
+                    "Layanan DS sedang tidak dapat dihubungi. Validasi skema lokal lulus ("
+                    + validation.getRowCount() + " baris siap diunggah saat layanan aktif).");
+            write(response, fallback);
+        }
+    }
+
+    private static String extractFileName(Part part) {
+        String submitted = part.getSubmittedFileName();
+        if (submitted != null && !submitted.isBlank()) {
+            int slash = Math.max(submitted.lastIndexOf('/'), submitted.lastIndexOf('\\'));
+            return slash >= 0 ? submitted.substring(slash + 1) : submitted;
+        }
+        return "dataset.csv";
+    }
+
+    private static String extractErrorMessage(String rawBody, String fallbackMsg) {
+        if (rawBody != null && !rawBody.isBlank()) {
+            try {
+                JsonObject obj = JsonParser.parseString(rawBody).getAsJsonObject();
+                if (obj.has("detail") && obj.get("detail").isJsonPrimitive()) {
+                    return obj.get("detail").getAsString();
+                }
+                if (obj.has("error") && obj.get("error").isJsonPrimitive()) {
+                    return obj.get("error").getAsString();
+                }
+                if (obj.has("message") && obj.get("message").isJsonPrimitive()) {
+                    return obj.get("message").getAsString();
+                }
+            } catch (Exception ignored) {
+                // bukan JSON -> pakai fallback
+            }
+        }
+        return fallbackMsg != null ? fallbackMsg : "Format dataset ditolak layanan DS.";
+    }
+
     private static List<String> readList(String[] values) {
         List<String> list = new ArrayList<>();
         if (values != null) {
@@ -187,8 +438,15 @@ public class AiServlet extends HttpServlet {
             throws IOException {
         JsonObject wrapper = new JsonObject();
         wrapper.addProperty("available", true);
-        for (String key : body.keySet()) {
-            wrapper.add(key, body.get(key));
+        if (body != null) {
+            if (!body.has("fallback")) {
+                wrapper.addProperty("fallback", false);
+            }
+            for (String key : body.keySet()) {
+                wrapper.add(key, body.get(key));
+            }
+        } else {
+            wrapper.addProperty("fallback", false);
         }
         write(response, wrapper);
     }

@@ -4,14 +4,17 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Klien HTTP dari aplikasi Java Exatuy ke AI &amp; DS microservice (FastAPI).
@@ -186,6 +189,36 @@ public class AiServiceClient {
         return parseBody(response);
     }
 
+    /**
+     * POST /api/ds/upload — unggah pembaruan dataset CSV/JSON analitik DS (FR-006).
+     */
+    public JsonObject uploadAnalyticsDataset(String fileName, byte[] fileBytes, String contentType)
+            throws IOException, InterruptedException {
+        String safeName = (fileName == null || fileName.isBlank()) ? "dataset.csv"
+                : fileName.replaceAll("[^a-zA-Z0-9._-]", "_");
+        String safeType = (contentType == null || contentType.isBlank())
+                ? (safeName.toLowerCase().endsWith(".json") ? "application/json" : "text/csv")
+                : contentType;
+
+        String boundary = "----ExatuyBoundary" + UUID.randomUUID().toString().replace("-", "");
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        String partHeader = "--" + boundary + "\r\n"
+                + "Content-Disposition: form-data; name=\"file\"; filename=\"" + safeName + "\"\r\n"
+                + "Content-Type: " + safeType + "\r\n\r\n";
+        baos.write(partHeader.getBytes(StandardCharsets.UTF_8));
+        baos.write(fileBytes != null ? fileBytes : new byte[0]);
+        baos.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/ds/upload"))
+                .timeout(timeout)
+                .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                .POST(HttpRequest.BodyPublishers.ofByteArray(baos.toByteArray()))
+                .build();
+        HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+        return parseBody(response);
+    }
+
     private JsonObject post(String path, JsonObject body) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(baseUrl + path))
@@ -199,10 +232,34 @@ public class AiServiceClient {
 
     private JsonObject parseBody(HttpResponse<String> response) throws IOException {
         if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            throw new IOException("AI service menjawab HTTP " + response.statusCode()
+            throw new AiHttpException(response.statusCode(), truncate(response.body()),
+                    "AI service menjawab HTTP " + response.statusCode()
                     + ": " + truncate(response.body()));
         }
         return JsonParser.parseString(response.body()).getAsJsonObject();
+    }
+
+    /**
+     * Exception ketika AI service menjawab status non-2xx (subkelas IOException
+     * agar pemanggil fail-soft yang sudah ada tetap kompatibel).
+     */
+    public static class AiHttpException extends IOException {
+        private final int statusCode;
+        private final String responseBody;
+
+        public AiHttpException(int statusCode, String responseBody, String message) {
+            super(message);
+            this.statusCode = statusCode;
+            this.responseBody = responseBody;
+        }
+
+        public int getStatusCode() {
+            return statusCode;
+        }
+
+        public String getResponseBody() {
+            return responseBody;
+        }
     }
 
     private static String truncate(String value) {

@@ -23,6 +23,12 @@
 
     String success = (String) request.getAttribute("success");
     String error = (String) request.getAttribute("error");
+
+    String dashCsrfToken = (String) session.getAttribute("csrfToken");
+    if (dashCsrfToken == null) {
+        dashCsrfToken = java.util.UUID.randomUUID().toString();
+        session.setAttribute("csrfToken", dashCsrfToken);
+    }
 %>
 <!DOCTYPE html>
 <html lang="id">
@@ -228,8 +234,149 @@
                 </div>
             </div>
         </div>
+
+        <!-- AI & Data Science Summary Row (FR-005 #4 & FR-006) -->
+        <div class="row g-4 mt-2">
+            <!-- Kartu Ringkasan Sentimen Ulasan Siswa -->
+            <div class="col-lg-7">
+                <div class="card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <h5 class="mb-0"><i class="bi bi-emoji-smile me-2 text-success"></i>Ringkasan Sentimen Siswa</h5>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="dashSentimentRefresh" aria-label="Muat ulang ringkasan sentimen">
+                                <i class="bi bi-arrow-clockwise"></i>
+                            </button>
+                            <a href="../AdminServlet?action=aiAnalytics" class="btn btn-sm btn-outline-primary">
+                                Detail AI/DS
+                            </a>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="dashSentimentBody"></div>
+                        <hr class="my-3">
+                        <form id="dashSentimentTestForm" class="d-flex flex-wrap gap-2 align-items-center">
+                            <label for="dashSentimentTestInput" class="visually-hidden">Uji kalimat sentimen</label>
+                            <input type="text" class="form-control form-control-sm flex-grow-1" id="dashSentimentTestInput"
+                                   maxlength="400" placeholder="Uji klasifikasi sentimen AI (mis. Penjelasan sangat jelas)">
+                            <button type="submit" class="btn btn-sm btn-primary">
+                                <i class="bi bi-magic me-1"></i>Uji Sentimen
+                            </button>
+                            <div id="dashSentimentTestResult" class="w-100"></div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kartu Ringkasan Prediksi DS -->
+            <div class="col-lg-5">
+                <div class="card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-cpu me-2 text-primary"></i>Prediksi Risiko Remedial (DS)</h5>
+                        <span class="badge bg-warning text-dark" id="dashDsDummyBadge" style="display:none;">Data Dummy</span>
+                    </div>
+                    <div class="card-body">
+                        <div id="dashDsSummary">
+                            <div class="text-center py-4 text-muted">
+                                <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                                Memuat analitik DS...
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent d-flex justify-content-between align-items-center">
+                        <small class="text-muted">Topik tersulit, risiko, &amp; upload dataset</small>
+                        <a href="../AdminServlet?action=aiAnalytics" class="btn btn-sm btn-primary">
+                            <i class="bi bi-bar-chart-line me-1"></i>Buka Analitik AI &amp; DS
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../assets/js/ai-sentiment-card.js"></script>
+    <script>
+        (function () {
+            ExatuySentimentCard.init({
+                baseUrl: '../AiServlet',
+                csrfToken: '<%= dashCsrfToken %>',
+                containerId: 'dashSentimentBody',
+                refreshBtnId: 'dashSentimentRefresh',
+                testFormId: 'dashSentimentTestForm',
+                testInputId: 'dashSentimentTestInput',
+                testResultId: 'dashSentimentTestResult'
+            });
+
+            var dsContainer = document.getElementById('dashDsSummary');
+            var dummyBadge = document.getElementById('dashDsDummyBadge');
+            if (!dsContainer) return;
+
+            fetch('../AiServlet?action=analytics&topN=5', { headers: { 'Accept': 'application/json' } })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    dsContainer.innerHTML = '';
+                    if (data.available === false) {
+                        var msg = document.createElement('div');
+                        msg.className = 'alert alert-warning mb-0 small text-break';
+                        msg.textContent = data.message || 'Layanan DS belum dapat dihubungi.';
+                        dsContainer.appendChild(msg);
+                        return;
+                    }
+                    if (data.dummy_data && dummyBadge) {
+                        dummyBadge.style.display = 'inline-block';
+                    }
+                    var kpi = data.kpi || {};
+                    var row = document.createElement('div');
+                    row.className = 'row g-2 mb-3 text-center';
+                    [
+                        { label: 'Total Siswa', val: kpi.total_siswa || 0, cls: 'bg-light', lblCls: 'text-muted', valCls: '' },
+                        { label: 'Berisiko', val: kpi.siswa_berisiko || 0, cls: 'bg-danger bg-opacity-10', lblCls: 'text-danger', valCls: 'text-danger' },
+                        { label: '% Risiko', val: (kpi.persentase_berisiko || 0) + '%', cls: 'bg-primary bg-opacity-10', lblCls: 'text-primary', valCls: 'text-primary' }
+                    ].forEach(function (card) {
+                        var col = document.createElement('div');
+                        col.className = 'col-4';
+                        var box = document.createElement('div');
+                        box.className = 'p-2 rounded ' + card.cls;
+                        var lbl = document.createElement('div');
+                        lbl.className = 'small ' + card.lblCls;
+                        lbl.textContent = card.label;
+                        var val = document.createElement('div');
+                        val.className = 'fw-bold fs-5 ' + card.valCls;
+                        val.textContent = String(card.val);
+                        box.appendChild(lbl);
+                        box.appendChild(val);
+                        col.appendChild(box);
+                        row.appendChild(col);
+                    });
+                    dsContainer.appendChild(row);
+
+                    var topics = Array.isArray(data.hardest_topics) ? data.hardest_topics : [];
+                    if (topics.length > 0) {
+                        var h = document.createElement('div');
+                        h.className = 'small fw-semibold text-muted mb-1';
+                        h.textContent = 'Topik Tersulit:';
+                        dsContainer.appendChild(h);
+                        var ul = document.createElement('ul');
+                        ul.className = 'list-unstyled small mb-0';
+                        topics.slice(0, 3).forEach(function (t) {
+                            var li = document.createElement('li');
+                            li.className = 'd-flex justify-content-between py-1 border-bottom';
+                            var nameSpan = document.createElement('span');
+                            nameSpan.textContent = (t.topic || '-') + ' (' + (t.kelompok || '-') + ')';
+                            var errBadge = document.createElement('span');
+                            errBadge.className = 'badge bg-danger';
+                            errBadge.textContent = Math.round((t.rata_rata_error || 0) * 100) + '% error';
+                            li.appendChild(nameSpan);
+                            li.appendChild(errBadge);
+                            ul.appendChild(li);
+                        });
+                        dsContainer.appendChild(ul);
+                    }
+                })
+                .catch(function () {
+                    dsContainer.innerHTML = '<div class="alert alert-warning mb-0 small">Gagal memuat analitik DS.</div>';
+                });
+        })();
+    </script>
 </body>
 </html>

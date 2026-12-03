@@ -1337,10 +1337,17 @@
             saveInProgress++;
             updateSaveIndicator('saving');
 
+            var form = new URLSearchParams({
+                submissionId: submissionId,
+                questionId: questionId,
+                selectedAnswer: selectedAnswer,
+                csrfToken: csrfToken
+            });
+
             fetch('../ExamServlet?action=saveAnswer', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: 'submissionId=' + submissionId + '&questionId=' + questionId + '&selectedAnswer=' + selectedAnswer + '&csrfToken=' + encodeURIComponent(csrfToken)
+                body: form.toString()
             })
             .then(function(response) {
                 if (!response.ok) throw new Error('HTTP error ' + response.status);
@@ -1572,10 +1579,17 @@
 
             for (var attempt = 0; attempt < maxRetries; attempt++) {
                 try {
+                    var submitBody = new URLSearchParams({
+                        submissionId: submissionId,
+                        timeSpent: timeSpent,
+                        isTimeout: isTimeout,
+                        csrfToken: csrfToken,
+                        ajax: 'true'
+                    });
                     var resp = await fetch('../ExamServlet?action=submit', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                        body: 'submissionId=' + submissionId + '&timeSpent=' + timeSpent + '&isTimeout=' + isTimeout + '&csrfToken=' + encodeURIComponent(csrfToken) + '&ajax=true'
+                        body: submitBody.toString()
                     });
 
                     var data = await resp.json();
@@ -1613,11 +1627,17 @@
 
             for (var qId in failedSaves) {
                 var selAnswer = failedSaves[qId].answer;
+                var retryBody = new URLSearchParams({
+                    submissionId: submissionId,
+                    questionId: qId,
+                    selectedAnswer: selAnswer,
+                    csrfToken: csrfToken
+                });
                 promises.push(
                     fetch('../ExamServlet?action=saveAnswer', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                        body: 'submissionId=' + submissionId + '&questionId=' + qId + '&selectedAnswer=' + selAnswer + '&csrfToken=' + encodeURIComponent(csrfToken)
+                        body: retryBody.toString()
                     })
                     .then(function(response) { return response.json(); })
                     .then(function(data) {
@@ -1766,10 +1786,16 @@
 
             // Log the attempt
             try {
+                var logBody = new URLSearchParams({
+                    action: 'logCheatAttempt',
+                    type: 'screenshot',
+                    submissionId: submissionId,
+                    csrfToken: document.getElementById('csrfToken').value
+                });
                 fetch('../ExamServlet?action=saveAnswer', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: 'action=logCheatAttempt&type=screenshot&submissionId=' + submissionId + '&csrfToken=' + document.getElementById('csrfToken').value
+                    body: logBody.toString()
                 });
             } catch(e) {}
 
