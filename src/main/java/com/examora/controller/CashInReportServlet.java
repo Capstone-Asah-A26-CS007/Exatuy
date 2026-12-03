@@ -4,6 +4,7 @@ import com.examora.dao.CashInTransactionDAO;
 import com.examora.dao.CashInTransactionDAO.StatusSummary;
 import com.examora.model.CashInTransaction;
 import com.examora.model.User;
+import com.examora.util.CsvUtil;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -90,17 +91,17 @@ public class CashInReportServlet extends HttpServlet {
         for (CashInTransaction tx : transactions) {
             StringBuilder line = new StringBuilder();
             line.append(no++).append(",");
-            line.append(escapeCSV(tx.getOrderId())).append(",");
-            line.append(escapeCSV(tx.getStudentName())).append(",");
-            line.append(escapeCSV(tx.getStudentEmail())).append(",");
-            line.append(escapeCSV(tx.getStudentTag())).append(",");
+            line.append(CsvUtil.escape(tx.getOrderId())).append(",");
+            line.append(CsvUtil.escape(tx.getStudentName())).append(",");
+            line.append(CsvUtil.escape(tx.getStudentEmail())).append(",");
+            line.append(CsvUtil.escape(tx.getStudentTag())).append(",");
             line.append(tx.getPointsPurchased()).append(",");
             line.append(tx.getAmount().toPlainString()).append(",");
-            line.append(escapeCSV(tx.getStatusLabel())).append(",");
-            line.append(escapeCSV(tx.getPaymentMethod())).append(",");
-            line.append(escapeCSV(tx.getSumopodPaymentId())).append(",");
-            line.append(escapeCSV(tx.getFormattedCreatedAt())).append(",");
-            line.append(escapeCSV(tx.getFormattedPaidAt()));
+            line.append(CsvUtil.escape(tx.getStatusLabel())).append(",");
+            line.append(CsvUtil.escape(tx.getPaymentMethod())).append(",");
+            line.append(CsvUtil.escape(tx.getSumopodPaymentId())).append(",");
+            line.append(CsvUtil.escape(tx.getFormattedCreatedAt())).append(",");
+            line.append(CsvUtil.escape(tx.getFormattedPaidAt()));
             writer.println(line.toString());
         }
 
@@ -110,13 +111,5 @@ public class CashInReportServlet extends HttpServlet {
 
     private String trimParam(String val) {
         return val == null ? "" : val.trim();
-    }
-
-    private String escapeCSV(String value) {
-        if (value == null) return "";
-        if (value.contains(",") || value.contains("\"") || value.contains("\n") || value.contains("\r")) {
-            return "\"" + value.replace("\"", "\"\"") + "\"";
-        }
-        return value;
     }
 }
