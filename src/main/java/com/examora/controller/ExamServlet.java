@@ -2,6 +2,7 @@ package com.examora.controller;
 
 import com.examora.dao.QuizParticipantDAO;
 import com.examora.dao.SubmissionDAO;
+import com.examora.dao.FeedbackDAO;
 import com.examora.dao.InformationBoardDAO;
 import com.examora.dao.CustomPageDAO;
 import com.examora.dao.QuizExemptionDAO;
@@ -47,6 +48,7 @@ public class ExamServlet extends HttpServlet {
     private UserService userService;
     private QuizParticipantDAO quizParticipantDAO;
     private SubmissionDAO submissionDAO;
+    private final FeedbackDAO feedbackDAO = new FeedbackDAO();
     private AuditService auditService;
     private InformationBoardDAO informationBoardDAO;
     private CustomPageDAO customPageDAO;
@@ -335,7 +337,7 @@ public class ExamServlet extends HttpServlet {
         List<InformationBoard> informationBoards = new ArrayList<>();
         try {
             String targetAudience = user.isAdmin() ? "admins" : "participants";
-            // P1 #17 — saring juga berdasarkan jenjang siswa (grade_level)
+            // P1 #17 â€” saring juga berdasarkan jenjang siswa (grade_level)
             String gradeLevel = user.getGradeLevel();
             List<InformationBoard> allInfos = informationBoardDAO.findActiveForTargetAndGrade("all", gradeLevel);
             List<InformationBoard> roleInfos = informationBoardDAO.findActiveForTargetAndGrade(targetAudience, gradeLevel);
@@ -492,7 +494,7 @@ public class ExamServlet extends HttpServlet {
             boolean resuming = existingSubmission != null && existingSubmission.isInProgress();
             boolean replacesTimeout = allowRetake && existingSubmission != null && existingSubmission.isTimeout();
 
-            // P1 #15 — setiap sesi Exam baru memotong 1 poin kuota.
+            // P1 #15 â€” setiap sesi Exam baru memotong 1 poin kuota.
             // Melanjutkan sesi yang masih berjalan dan percobaan ulang lewat kode retake /
             // izin manual tidak dipotong lagi.
             boolean chargeQuota = shouldChargeQuota(user.isPeserta(), resuming, hasValidatedRetake,
@@ -814,7 +816,7 @@ public class ExamServlet extends HttpServlet {
 
             // Always use the server-calculated timeSpent as the source of truth.
             // The client's timeSpent (Date.now() - startTime) resets on every page
-            // reload and is unreliable — a user who reloads 2 minutes before
+            // reload and is unreliable â€” a user who reloads 2 minutes before
             // submitting would otherwise record only 2 minutes instead of the
             // real time spent since the quiz started.
             int serverTimeSpent = calculateTimeSpent(existingSubmission);
@@ -969,6 +971,19 @@ public class ExamServlet extends HttpServlet {
             // This ensures unanswered questions are also shown in the result
             List<Answer> allAnswers = submissionService.getAllQuestionsWithAnswers(submissionId, submission.getQuizId());
             submission.setAnswers(allAnswers);
+
+            boolean hasStudentFeedback = false;
+            if (user.isPeserta()
+                    && submission.getUserId().equals(user.getId())
+                    && submission.isCompleted()) {
+                try {
+                    hasStudentFeedback = feedbackDAO.findByAttemptId(submissionId);
+                } catch (SQLException e) {
+                    getServletContext().log(
+                            "Error checking student feedback", e);
+                }
+            }
+            request.setAttribute("hasStudentFeedback", hasStudentFeedback);
 
             request.setAttribute("submission", submission);
             request.setAttribute("quiz", quiz);
@@ -1293,3 +1308,4 @@ public class ExamServlet extends HttpServlet {
         return totalDurationSeconds - elapsed.getSeconds() + pause;
     }
 }
+

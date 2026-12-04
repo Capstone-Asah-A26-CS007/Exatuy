@@ -1,4 +1,4 @@
-<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+﻿<%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ page import="com.examora.model.User" %>
 <%@ page import="com.examora.model.Quiz" %>
@@ -59,6 +59,21 @@
         session.setAttribute("csrfToken", resultCsrfToken);
     }
     String studentGradeLevel = currentUser.getGradeLevel() != null ? currentUser.getGradeLevel().trim() : "";
+
+    // Student Feedback state
+    boolean hasStudentFeedback = Boolean.TRUE.equals(
+        request.getAttribute("hasStudentFeedback")
+    );
+
+    String feedbackSuccess = (String) session.getAttribute("flashFeedbackSuccess");
+    String feedbackError = (String) session.getAttribute("flashFeedbackError");
+
+    session.removeAttribute("flashFeedbackSuccess");
+    session.removeAttribute("flashFeedbackError");
+
+    boolean canSubmitFeedback = currentUser.isPeserta()
+        && submission.getUserId().equals(currentUser.getId())
+        && submission.isCompleted();
 %>
 <!DOCTYPE html>
 <html lang="id">
@@ -133,6 +148,65 @@
             </div>
         </div>
 
+        <!-- Student Feedback -->
+        <% if (canSubmitFeedback) { %>
+        <div class="card shadow-sm mb-4">
+            <div class="card-body p-4 text-center">
+                <h4 class="mb-2">
+                    <i class="bi bi-chat-heart me-2"></i>Bagaimana pengalaman ujianmu?
+                </h4>
+                <p class="text-muted mb-4">
+                    Berikan penilaian dan ulasan untuk membantu kami meningkatkan kualitas Exatuy.
+                </p>
+
+                <% if (feedbackSuccess != null) { %>
+                    <div class="alert alert-success"><%= attrEsc(feedbackSuccess) %></div>
+                <% } %>
+                <% if (feedbackError != null) { %>
+                    <div class="alert alert-danger"><%= attrEsc(feedbackError) %></div>
+                <% } %>
+
+                <% if (hasStudentFeedback) { %>
+                    <div class="alert alert-info mb-0">
+                        <i class="bi bi-check-circle me-2"></i>
+                        Terima kasih! Ulasan kamu sudah kami terima.
+                    </div>
+                <% } else { %>
+                    <form action="../FeedbackServlet" method="post" class="text-start">
+                        <input type="hidden" name="attemptId" value="<%= submission.getId() %>">
+                        <input type="hidden" name="csrfToken" value="<%= attrEsc(resultCsrfToken) %>">
+
+                        <label class="form-label fw-semibold d-block text-center">
+                            Berikan rating (1–5 bintang)
+                        </label>
+                        <div class="student-rating mb-4">
+                            <% for (int rating = 5; rating >= 1; rating--) { %>
+                                <input type="radio" id="rating<%= rating %>"
+                                       name="rating" value="<%= rating %>" required>
+                                <label for="rating<%= rating %>" title="<%= rating %> bintang">
+                                    <i class="bi bi-star-fill"></i>
+                                </label>
+                            <% } %>
+                        </div>
+
+                        <label for="feedbackText" class="form-label fw-semibold">
+                            Ulasan atau saran
+                        </label>
+                        <textarea class="form-control mb-3" id="feedbackText"
+                                  name="feedbackText" rows="4" maxlength="1000"
+                                  placeholder="Ceritakan pengalamanmu mengikuti ujian ini..."
+                                  required></textarea>
+
+                        <div class="text-center">
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="bi bi-send me-2"></i>Kirim Ulasan
+                            </button>
+                        </div>
+                    </form>
+                <% } %>
+            </div>
+        </div>
+        <% } %>
         <!-- Action Buttons -->
         <div class="text-center mb-4">
             <a href="../ExamServlet?action=list" class="btn btn-primary btn-lg me-2">
@@ -390,3 +464,5 @@
     <% } %>
 </body>
 </html>
+
+
