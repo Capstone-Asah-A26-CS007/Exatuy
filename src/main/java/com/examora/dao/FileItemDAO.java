@@ -73,6 +73,70 @@ public class FileItemDAO {
         }
     }
 
+    /** Simpan metadata file baru yang diunggah admin/pengajar. */
+    public int create(FileItem item) throws SQLException {
+        String sql = "INSERT INTO files (file_name, original_name, file_path, file_size, file_type, "
+                + "mime_type, uploader_id, folder_id, quiz_id, description, is_public) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            stmt.setString(1, item.getFileName());
+            stmt.setString(2, item.getOriginalName());
+            stmt.setString(3, item.getFilePath());
+            stmt.setLong(4, item.getFileSize() != null ? item.getFileSize() : 0L);
+            stmt.setString(5, item.getFileType());
+            stmt.setString(6, item.getMimeType());
+            stmt.setInt(7, item.getUploaderId());
+            if (item.getFolderId() != null && item.getFolderId() > 0) {
+                stmt.setInt(8, item.getFolderId());
+            } else {
+                stmt.setNull(8, Types.INTEGER);
+            }
+            if (item.getQuizId() != null && item.getQuizId() > 0) {
+                stmt.setInt(9, item.getQuizId());
+            } else {
+                stmt.setNull(9, Types.INTEGER);
+            }
+            if (item.getDescription() != null && !item.getDescription().isBlank()) {
+                stmt.setString(10, item.getDescription().trim());
+            } else {
+                stmt.setNull(10, Types.VARCHAR);
+            }
+            stmt.setBoolean(11, Boolean.TRUE.equals(item.getIsPublic()));
+            stmt.executeUpdate();
+
+            try (ResultSet keys = stmt.getGeneratedKeys()) {
+                if (keys.next()) {
+                    int generatedId = keys.getInt(1);
+                    item.setId(generatedId);
+                    return generatedId;
+                }
+            }
+            return 0;
+        }
+    }
+
+    /** Ubah visibilitas publik/privat file. */
+    public boolean updateVisibility(int fileId, boolean isPublic) throws SQLException {
+        String sql = "UPDATE files SET is_public = ? WHERE id = ?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setBoolean(1, isPublic);
+            stmt.setInt(2, fileId);
+            return stmt.executeUpdate() > 0;
+        }
+    }
+
+    /** Hapus metadata file berdasarkan ID. */
+    public boolean delete(int fileId) throws SQLException {
+        String sql = "DELETE FROM files WHERE id = ?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, fileId);
+            return stmt.executeUpdate() > 0;
+        }
+    }
+
     private FileItem mapRow(ResultSet rs) throws SQLException {
         FileItem f = new FileItem();
         f.setId(rs.getInt("id"));
