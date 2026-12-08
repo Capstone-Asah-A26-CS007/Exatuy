@@ -28,14 +28,14 @@
 <body>
     <%@ include file="sidebar.jsp" %>
 
-    <div class="main-content">
+    <div class="main-content" id="main-content">
         <div class="d-flex justify-content-between align-items-center mb-4">
             <div>
                 <h1 class="h3 mb-0"><i class="bi bi-trophy me-2"></i>Achievements</h1>
                 <p class="text-muted mb-0">Kelola achievement dan badge untuk peserta</p>
             </div>
             <div>
-                <a href="AchievementServlet?action=create" class="btn btn-primary">
+                <a href="../AchievementServlet?action=create" class="btn btn-primary">
                     <i class="bi bi-plus-lg me-2"></i>Achievement Baru
                 </a>
             </div>
@@ -75,13 +75,13 @@
                                 <i class="bi bi-gear me-1"></i><%= ValidationUtil.sanitizeHtml(a.getConditionType()) %> >= <%= a.getConditionValue() %>
                             </div>
                             <div class="btn-group btn-group-sm">
-                                <a href="AchievementServlet?action=edit&id=<%= a.getId() %>" class="btn btn-outline-warning" title="Edit">
+                                <a href="../AchievementServlet?action=edit&id=<%= a.getId() %>" class="btn btn-outline-warning" title="Edit">
                                     <i class="bi bi-pencil"></i>
                                 </a>
-                                <a href="AchievementServlet?action=toggle&id=<%= a.getId() %>" class="btn btn-outline-<%= a.getIsActive() ? "secondary" : "success" %>" title="<%= a.getIsActive() ? "Nonaktifkan" : "Aktifkan" %>">
+                                <a href="../AchievementServlet?action=toggle&id=<%= a.getId() %>" class="btn btn-outline-<%= a.getIsActive() ? "secondary" : "success" %>" title="<%= a.getIsActive() ? "Nonaktifkan" : "Aktifkan" %>">
                                     <i class="bi bi-<%= a.getIsActive() ? "toggle-on" : "toggle-off" %>"></i>
                                 </a>
-                                <a href="AchievementServlet?action=delete&id=<%= a.getId() %>" class="btn btn-outline-danger" title="Hapus"
+                                <a href="../AchievementServlet?action=delete&id=<%= a.getId() %>" class="btn btn-outline-danger" title="Hapus"
                                    onclick="return confirm('Yakin ingin menghapus achievement ini?')">
                                     <i class="bi bi-trash"></i>
                                 </a>
@@ -97,7 +97,7 @@
                         <i class="bi bi-trophy display-1 text-muted mb-3 d-block"></i>
                         <h5 class="text-muted">Belum ada achievement</h5>
                         <p class="text-muted">Buat achievement pertama untuk memulai gamification.</p>
-                        <a href="AchievementServlet?action=create" class="btn btn-primary">
+                        <a href="../AchievementServlet?action=create" class="btn btn-primary">
                             <i class="bi bi-plus-lg me-2"></i>Buat Achievement
                         </a>
                     </div>

@@ -3,6 +3,7 @@
 <%@ page import="com.examora.model.User" %>
 <%@ page import="com.examora.model.Material" %>
 <%@ page import="com.examora.model.MaterialCategory" %>
+<%@ page import="com.examora.util.ValidationUtil" %>
 <%@ page import="java.util.List" %>
 <%
     User currentUser = (User) session.getAttribute("user");
@@ -32,7 +33,7 @@
 <body>
     <%@ include file="sidebar.jsp" %>
 
-    <div class="main-content">
+    <div class="main-content" id="main-content">
         <div class="d-flex justify-content-between align-items-center mb-4">
             <div>
                 <h1 class="h3 mb-0">Materi &amp; Silabus</h1>
@@ -50,13 +51,13 @@
 
         <% if (success != null) { %>
         <div class="alert alert-success alert-dismissible fade show">
-            <i class="bi bi-check-circle me-2"></i><%= success %>
+            <i class="bi bi-check-circle me-2"></i><%= ValidationUtil.sanitizeHtml(success) %>
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
         <% } %>
         <% if (error != null) { %>
         <div class="alert alert-danger alert-dismissible fade show">
-            <i class="bi bi-exclamation-triangle me-2"></i><%= error %>
+            <i class="bi bi-exclamation-triangle me-2"></i><%= ValidationUtil.sanitizeHtml(error) %>
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
         <% } %>
@@ -71,11 +72,11 @@
                 <div class="card h-100">
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-start mb-2">
-                            <span class="badge badge-primary"><%= cat.getJenjang() %></span>
+                            <span class="badge badge-primary"><%= ValidationUtil.sanitizeHtml(cat.getJenjang()) %></span>
                             <span class="badge bg-secondary"><%= count %> materi</span>
                         </div>
-                        <h6 class="fw-bold mb-1"><%= cat.getNama() %></h6>
-                        <p class="small text-muted mb-0"><%= cat.getMataPelajaran() != null ? cat.getMataPelajaran() : "Umum" %></p>
+                        <h6 class="fw-bold mb-1"><%= ValidationUtil.sanitizeHtml(cat.getNama()) %></h6>
+                        <p class="small text-muted mb-0"><%= ValidationUtil.sanitizeHtml(cat.getMataPelajaran() != null ? cat.getMataPelajaran() : "Umum") %></p>
                     </div>
                 </div>
             </div>
@@ -112,19 +113,19 @@
                             <tr>
                                 <td>
                                     <a href="../MateriServlet?action=view&id=<%= m.getId() %>" class="fw-semibold text-decoration-none">
-                                        <%= m.getTitle() %>
+                                        <%= ValidationUtil.sanitizeHtml(m.getTitle()) %>
                                     </a>
                                     <% if (m.getIsGenerated() != null && m.getIsGenerated()) { %>
                                     <span class="badge bg-info ms-1">auto</span>
                                     <% } %>
                                 </td>
-                                <td><%= m.getCategoryName() != null ? m.getCategoryName() : "-" %></td>
-                                <td><span class="badge bg-secondary"><%= m.getFileType() != null ? m.getFileType() : "text" %></span></td>
+                                <td><%= ValidationUtil.sanitizeHtml(m.getCategoryName() != null ? m.getCategoryName() : "-") %></td>
+                                <td><span class="badge bg-secondary"><%= ValidationUtil.sanitizeHtml(m.getFileType() != null ? m.getFileType() : "text") %></span></td>
                                 <td>
                                     <% if (m.getTargetTags() == null || m.getTargetTags().trim().isEmpty()) { %>
                                     <span class="badge badge-success">Semua</span>
                                     <% } else { %>
-                                    <span class="badge badge-warning"><%= m.getTargetTags() %></span>
+                                    <span class="badge badge-warning"><%= ValidationUtil.sanitizeHtml(m.getTargetTags()) %></span>
                                     <% } %>
                                 </td>
                                 <td><%= m.getViewCount() != null ? m.getViewCount() : 0 %></td>
@@ -166,7 +167,7 @@
                             <select class="form-select" name="category_id" required>
                                 <option value="">-- Pilih Kategori --</option>
                                 <% if (categories != null) { for (MaterialCategory cat : categories) { %>
-                                <option value="<%= cat.getId() %>"><%= cat.getNama() %> (<%= cat.getJenjang() %>)</option>
+                                <option value="<%= cat.getId() %>"><%= ValidationUtil.sanitizeHtml(cat.getNama()) %> (<%= ValidationUtil.sanitizeHtml(cat.getJenjang()) %>)</option>
                                 <% } } %>
                             </select>
                         </div>
@@ -242,9 +243,9 @@
                                 <option value="">-- Pilih Kategori --</option>
                                 <% if (categories != null) { for (MaterialCategory cat : categories) { %>
                                 <option value="<%= cat.getId() %>"
-                                        data-jenjang="<%= cat.getJenjang() %>"
-                                        data-mapel="<%= cat.getMataPelajaran() != null ? cat.getMataPelajaran() : "Umum" %>">
-                                    <%= cat.getNama() %>
+                                        data-jenjang="<%= ValidationUtil.sanitizeHtml(cat.getJenjang()) %>"
+                                        data-mapel="<%= ValidationUtil.sanitizeHtml(cat.getMataPelajaran() != null ? cat.getMataPelajaran() : "Umum") %>">
+                                    <%= ValidationUtil.sanitizeHtml(cat.getNama()) %>
                                 </option>
                                 <% } } %>
                             </select>

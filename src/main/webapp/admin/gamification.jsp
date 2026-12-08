@@ -37,8 +37,8 @@
     <%@ include file="sidebar.jsp" %>
 
     <!-- Main Content -->
-    <div class="main-content">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="main-content" id="main-content">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
             <div>
                 <h1 class="h3 mb-0">Gamification System</h1>
                 <nav aria-label="breadcrumb">
@@ -48,9 +48,14 @@
                     </ol>
                 </nav>
             </div>
-            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#awardPointsModal">
-                <i class="bi bi-gift-fill me-2"></i>Award Points
-            </button>
+            <div class="d-flex gap-2">
+                <a href="../AchievementServlet?action=list" class="btn btn-outline-primary">
+                    <i class="bi bi-award me-2"></i>Kelola Achievements
+                </a>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#awardPointsModal">
+                    <i class="bi bi-gift-fill me-2"></i>Award Points
+                </button>
+            </div>
         </div>
 
         <% if (success != null) { %>
@@ -306,6 +311,7 @@
                 </div>
                 <form action="../AdminServlet" method="post">
                     <div class="modal-body">
+                        <input type="hidden" name="csrfToken" value="<%= session.getAttribute("csrfToken") != null ? session.getAttribute("csrfToken") : "" %>">
                         <input type="hidden" name="action" value="awardPoints">
                         <div class="mb-3">
                             <label class="form-label">User *</label>
