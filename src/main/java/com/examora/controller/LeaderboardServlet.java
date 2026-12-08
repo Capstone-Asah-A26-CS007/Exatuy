@@ -129,22 +129,11 @@ public class LeaderboardServlet extends HttpServlet {
             }
             if (tagFilter == null) tagFilter = "";
 
-            final String fTag = tagFilter;
-            List<Map<String, String>> displayRows = data.rows;
-            if ("unmatched".equalsIgnoreCase(fTag)) {
-                displayRows = new ArrayList<>();
-                for (Map<String, String> row : data.rows) {
-                    String t = row.get("_tag");
-                    if (t == null || t.isEmpty()) displayRows.add(row);
-                }
-            } else if (!fTag.isEmpty() && !"all".equalsIgnoreCase(fTag)) {
-                displayRows = new ArrayList<>();
-                for (Map<String, String> row : data.rows) {
-                    if (fTag.equals(row.get("_tag"))) {
-                        displayRows.add(row);
-                    }
-                }
-            }
+            // Filter pencarian (nama/email) — digabung dengan filter tag.
+            String searchQuery = request.getParameter("q");
+            searchQuery = searchQuery == null ? "" : searchQuery.trim();
+
+            List<Map<String, String>> displayRows = filterRows(data.rows, tagFilter, searchQuery);
 
             TreeSet<String> tags = new TreeSet<>();
             int unmatchedCount = 0;
@@ -171,6 +160,7 @@ public class LeaderboardServlet extends HttpServlet {
             }
             request.setAttribute("tags", new ArrayList<>(tags));
             request.setAttribute("tagFilter", tagFilter);
+            request.setAttribute("searchQuery", searchQuery);
             request.setAttribute("filterFromDefault", filterFromDefault);
             request.setAttribute("defaultTag", defaultTag == null ? "" : defaultTag);
             request.getRequestDispatcher("/common/leaderboard.jsp").forward(request, response);
@@ -397,7 +387,8 @@ public class LeaderboardServlet extends HttpServlet {
             }
             double quizAvg = quizCount > 0 ? (quizSum / quizCount) : 0.0;
             int gamificationPts = pointsByUserId.getOrDefault(uid, 0);
-            double displayTotal = (!activeQuizOrder.isEmpty() && quizSum > 0) ? quizSum : gamificationPts;
+            // Peringkat murni dari NILAI QUIZ yang dikerjakan (bukan poin gamifikasi).
+            double displayTotal = quizSum;
 
             LocalEntry entry = new LocalEntry();
             entry.user = student;
@@ -435,6 +426,7 @@ public class LeaderboardServlet extends HttpServlet {
                 row.put("Rata\u00b2", e.quizCount > 0 ? formatScoreForJsp(e.quizAvg) : "");
             }
             row.put("_tag", e.user.getTag() != null ? e.user.getTag().trim() : "");
+            row.put("_email", e.user.getEmail() != null ? e.user.getEmail() : "");
             rows.add(row);
         }
 
@@ -446,6 +438,41 @@ public class LeaderboardServlet extends HttpServlet {
         data.isLocal = true;
         data.sourceLabel = "Database Lokal Exatuy";
         return data;
+    }
+
+    /**
+     * Filter baris leaderboard: per tag ("" / "all" / "unmatched" / nama tag) lalu
+     * pencarian nama/email (mengandung, abaikan huruf besar-kecil). Dipakai {@code doGet}
+     * dan diuji terpisah.
+     */
+    static List<Map<String, String>> filterRows(List<Map<String, String>> rows,
+                                                String tagFilter, String searchQuery) {
+        List<Map<String, String>> result = new ArrayList<>();
+        if (rows == null) return result;
+
+        String fTag = tagFilter == null ? "" : tagFilter;
+        boolean filterByTag = !fTag.isEmpty() && !"all".equalsIgnoreCase(fTag);
+        boolean unmatchedOnly = "unmatched".equalsIgnoreCase(fTag);
+        String needle = searchQuery == null ? "" : searchQuery.trim().toLowerCase(ID_LOCALE);
+
+        for (Map<String, String> row : rows) {
+            String t = row.get("_tag");
+            if (unmatchedOnly) {
+                if (t != null && !t.isEmpty()) continue;
+            } else if (filterByTag) {
+                if (!fTag.equals(t)) continue;
+            }
+
+            if (!needle.isEmpty()) {
+                String name = row.get("Nama");
+                String email = row.get("_email");
+                boolean match = (name != null && name.toLowerCase(ID_LOCALE).contains(needle))
+                        || (email != null && email.toLowerCase(ID_LOCALE).contains(needle));
+                if (!match) continue;
+            }
+            result.add(row);
+        }
+        return result;
     }
 
     /** Format score using comma decimal so common/leaderboard.jsp parseScore/fmtNum parses accurately. */

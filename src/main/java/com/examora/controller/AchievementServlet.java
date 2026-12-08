@@ -2,7 +2,6 @@ package com.examora.controller;
 
 import com.examora.model.Achievement;
 import com.examora.model.User;
-import com.examora.model.UserAchievement;
 import com.examora.service.AchievementService;
 
 import jakarta.servlet.ServletException;
@@ -35,15 +34,12 @@ public class AchievementServlet extends HttpServlet {
 
         try {
             if (action == null) {
-                action = user.isAdmin() ? "list" : "myAchievements";
+                action = "list";
             }
 
             switch (action) {
                 case "list":
                     listAchievements(request, response);
-                    break;
-                case "myAchievements":
-                    showMyAchievements(request, response);
                     break;
                 case "create":
                     showCreateForm(request, response);
@@ -64,7 +60,7 @@ public class AchievementServlet extends HttpServlet {
                     if (user.isAdmin()) {
                         listAchievements(request, response);
                     } else {
-                        showMyAchievements(request, response);
+                        redirectToDashboard(request, response);
                     }
             }
         } catch (AchievementService.ServiceException e) {
@@ -73,7 +69,7 @@ public class AchievementServlet extends HttpServlet {
                 if (user.isAdmin()) {
                     listAchievements(request, response);
                 } else {
-                    showMyAchievements(request, response);
+                    redirectToDashboard(request, response);
                 }
             } catch (AchievementService.ServiceException ex) {
                 throw new ServletException(ex);
@@ -115,7 +111,7 @@ public class AchievementServlet extends HttpServlet {
             throws ServletException, IOException, AchievementService.ServiceException {
         User user = (User) request.getSession().getAttribute("user");
         if (!user.isAdmin()) {
-            response.sendRedirect(request.getContextPath() + "/AchievementServlet?action=myAchievements");
+            response.sendRedirect(request.getContextPath() + "/ExamServlet?action=dashboard");
             return;
         }
 
@@ -124,31 +120,20 @@ public class AchievementServlet extends HttpServlet {
         request.getRequestDispatcher("/admin/achievements.jsp").forward(request, response);
     }
 
-    private void showMyAchievements(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException, AchievementService.ServiceException {
-        User user = (User) request.getSession().getAttribute("user");
-
-        List<UserAchievement> userAchievements = achievementService.getUserAchievements(user.getId());
-        List<Achievement> allAchievements = achievementService.getActiveAchievements();
-        int totalPoints = achievementService.getUserTotalPoints(user.getId());
-        int achievementCount = achievementService.countUserAchievements(user.getId());
-
-        // Get leaderboard
-        List<Map<String, Object>> leaderboard = achievementService.getLeaderboard(10);
-
-        request.setAttribute("userAchievements", userAchievements);
-        request.setAttribute("allAchievements", allAchievements);
-        request.setAttribute("totalPoints", totalPoints);
-        request.setAttribute("achievementCount", achievementCount);
-        request.setAttribute("leaderboard", leaderboard);
-        request.getRequestDispatcher("/user/achievements.jsp").forward(request, response);
+    /**
+     * Halaman "Achievement" siswa (action {@code myAchievements}) dihapus.
+     * Non-admin yang menyentuh servlet ini dialihkan ke dashboard siswa.
+     */
+    private void redirectToDashboard(HttpServletRequest request, HttpServletResponse response)
+            throws IOException {
+        response.sendRedirect(request.getContextPath() + "/ExamServlet?action=dashboard");
     }
 
     private void showCreateForm(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException, AchievementService.ServiceException {
         User user = (User) request.getSession().getAttribute("user");
         if (!user.isAdmin()) {
-            response.sendRedirect(request.getContextPath() + "/AchievementServlet?action=myAchievements");
+            response.sendRedirect(request.getContextPath() + "/ExamServlet?action=dashboard");
             return;
         }
 
@@ -159,7 +144,7 @@ public class AchievementServlet extends HttpServlet {
             throws ServletException, IOException, AchievementService.ServiceException {
         User user = (User) request.getSession().getAttribute("user");
         if (!user.isAdmin()) {
-            response.sendRedirect(request.getContextPath() + "/AchievementServlet?action=myAchievements");
+            response.sendRedirect(request.getContextPath() + "/ExamServlet?action=dashboard");
             return;
         }
 

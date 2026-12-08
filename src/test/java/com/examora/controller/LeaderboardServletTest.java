@@ -49,8 +49,14 @@ class LeaderboardServletTest {
         UserPoints upAdmin = points(99, "Admin Guru", 999);
         UserPoints upS2 = points(2, "Ani", 120);
         when(userPointsDAO.getLeaderboard(200, "all_time")).thenReturn(List.of(upAdmin, upS2));
-        when(quizDAO.findAll()).thenReturn(List.of());
-        when(submissionDAO.findAll()).thenReturn(List.of());
+
+        // Peringkat kini murni dari NILAI QUIZ (bukan poin gamifikasi).
+        Quiz quiz = new Quiz();
+        quiz.setId(10);
+        quiz.setTitle("Kuis");
+        when(quizDAO.findAll()).thenReturn(List.of(quiz));
+        when(submissionDAO.findAll()).thenReturn(List.of(
+                completedSub(1, 10, 50.0), completedSub(2, 10, 80.0)));
 
         assertNull(servlet.resolveExternalCsvUrl());
         LeaderboardServlet.LeaderboardData data = servlet.loadLeaderboardData(false);
@@ -59,9 +65,9 @@ class LeaderboardServletTest {
         assertEquals("Database Lokal Exatuy", data.sourceLabel);
         assertNull(data.warning);
         assertEquals(2, data.rows.size());
-        // Sorted descending: Ani (120) before Budi (50), admin excluded, no email/HP leaked
+        // Sorted descending by quiz score: Ani (80) before Budi (50), admin excluded
         assertEquals("Ani", data.rows.get(0).get("Nama"));
-        assertEquals("120", data.rows.get(0).get("Total"));
+        assertEquals("80", data.rows.get(0).get("Total"));
         assertEquals("SMP-8", data.rows.get(0).get("_tag"));
         assertFalse(data.headers.contains("HP"));
         assertFalse(data.headers.contains("Email"));
@@ -117,6 +123,53 @@ class LeaderboardServletTest {
 
         LeaderboardServlet.LeaderboardData adminView = servlet.loadLeaderboardData(true);
         assertNotNull(adminView.warning);
+    }
+
+    @Test
+    void filterRowsByTagAndSearchQuery() {
+        Map<String, String> ani = row("Ani Setiawan", "ani@mail.com", "SMP-8");
+        Map<String, String> budi = row("Budi", "budi@mail.com", "SD-4");
+        Map<String, String> clara = row("Clara", "clara@mail.com", "");
+        List<Map<String, String>> rows = List.of(ani, budi, clara);
+
+        // Tanpa filter -> semua
+        assertEquals(3, LeaderboardServlet.filterRows(rows, "", "").size());
+        assertEquals(3, LeaderboardServlet.filterRows(rows, "all", "").size());
+
+        // Filter per tag
+        List<Map<String, String>> smp8 = LeaderboardServlet.filterRows(rows, "SMP-8", "");
+        assertEquals(1, smp8.size());
+        assertEquals("Ani Setiawan", smp8.get(0).get("Nama"));
+
+        // Filter "tanpa tag"
+        List<Map<String, String>> unmatched = LeaderboardServlet.filterRows(rows, "unmatched", "");
+        assertEquals(1, unmatched.size());
+        assertEquals("Clara", unmatched.get(0).get("Nama"));
+
+        // Pencarian nama (case-insensitive, substring)
+        List<Map<String, String>> byName = LeaderboardServlet.filterRows(rows, "all", "ani");
+        assertEquals(1, byName.size());
+        assertEquals("Ani Setiawan", byName.get(0).get("Nama"));
+
+        // Pencarian email
+        List<Map<String, String>> byEmail = LeaderboardServlet.filterRows(rows, "", "budi@mail");
+        assertEquals(1, byEmail.size());
+        assertEquals("Budi", byEmail.get(0).get("Nama"));
+
+        // Tag + pencarian digabung
+        List<Map<String, String>> combo = LeaderboardServlet.filterRows(rows, "SD-4", "budi");
+        assertEquals(1, combo.size());
+
+        // Tidak ada hasil
+        assertTrue(LeaderboardServlet.filterRows(rows, "SD-4", "ani").isEmpty());
+    }
+
+    private static Map<String, String> row(String name, String email, String tag) {
+        Map<String, String> m = new java.util.LinkedHashMap<>();
+        m.put("Nama", name);
+        m.put("_email", email);
+        m.put("_tag", tag);
+        return m;
     }
 
     private static User student(int id, String name, String tag, int pts) {

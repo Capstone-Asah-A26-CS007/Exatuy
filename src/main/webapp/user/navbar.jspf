@@ -88,8 +88,7 @@
             {_navCtx + "/MateriServlet", "Materi", "bi-book", _navUri.contains("/MateriServlet") ? "1" : "0"},
             {_navCtx + "/AttendanceServlet?action=view", "Absensi", "bi-check2-square", _navUri.contains("/AttendanceServlet") ? "1" : "0"},
             {_navCtx + "/ExamServlet?action=history", "Riwayat", "bi-clock-history", _navAHistory ? "1" : "0"},
-            {_navCtx + "/TranscriptServlet?action=mine", "Transcript Nilai", "bi-card-list", _navUri.contains("/TranscriptServlet") ? "1" : "0"},
-            {_navCtx + "/AchievementServlet?action=myAchievements", "Achievements", "bi-award", _navUri.contains("/AchievementServlet") ? "1" : "0"}
+            {_navCtx + "/TranscriptServlet?action=mine", "Transcript Nilai", "bi-card-list", _navUri.contains("/TranscriptServlet") ? "1" : "0"}
     };
 %>
 <% if (_navUser != null) { %>

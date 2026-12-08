@@ -98,6 +98,7 @@
     String tagFilter = (String) request.getAttribute("tagFilter");
     Boolean filterFromDefault = (Boolean) request.getAttribute("filterFromDefault");
     String defaultTag = (String) request.getAttribute("defaultTag");
+    String searchQuery = (String) request.getAttribute("searchQuery");
     String error = (String) request.getAttribute("error");
     String warning = (String) request.getAttribute("warning");
     Boolean unpublished = (Boolean) request.getAttribute("unpublished");
@@ -122,6 +123,7 @@
     if (tagFilter == null) tagFilter = "";
     if (filterFromDefault == null) filterFromDefault = false;
     if (defaultTag == null) defaultTag = "";
+    if (searchQuery == null) searchQuery = "";
 
     // Separate score columns from metadata
     List<String> scoreCols = new java.util.ArrayList<>();
@@ -141,6 +143,8 @@
     List<Map<String, String>> podium = rows.subList(0, podiumSize);
     List<Map<String, String>> rest = rows.size() > 3 ? rows.subList(3, rows.size()) : List.of();
     int numChallenges = scoreCols.size();
+    String qSuffix = searchQuery.isEmpty() ? ""
+            : "&q=" + java.net.URLEncoder.encode(searchQuery, "UTF-8");
 %>
 <!DOCTYPE html>
 <html lang="id">
@@ -314,26 +318,46 @@
         </div>
         <% } else { %>
 
-        <!-- Tag filter bar -->
-        <div class="tag-bar">
-            <span class="tag-label"><i class="bi bi-funnel me-1"></i>Filter Tag:</span>
-            <a class="tag-pill <%= tagFilter.isEmpty() || "all".equalsIgnoreCase(tagFilter) ? "active" : "" %>"
-               href="../LeaderboardServlet?tag=all">
-                Semua <span class="tag-count">(<%= totalRows %>)</span>
-            </a>
-            <% for (String t : tags) { %>
-            <a class="tag-pill <%= t.equals(tagFilter) ? "active" : "" %>"
-               href="../LeaderboardServlet?tag=<%= java.net.URLEncoder.encode(t, "UTF-8") %>">
-                <%= esc(t) %>
-            </a>
-            <% } %>
-            <% if (unmatchedCount > 0) { %>
-            <a class="tag-pill <%= "unmatched".equals(tagFilter) ? "active" : "" %>"
-               href="../LeaderboardServlet?tag=unmatched">
-                Tanpa Tag <span class="tag-count">(<%= unmatchedCount %>)</span>
-            </a>
-            <% } %>
+        <!-- Filter: tag + pencarian -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div class="tag-bar mb-0">
+                <span class="tag-label"><i class="bi bi-funnel me-1"></i>Filter Tag:</span>
+                <a class="tag-pill <%= tagFilter.isEmpty() || "all".equalsIgnoreCase(tagFilter) ? "active" : "" %>"
+                   href="../LeaderboardServlet?tag=all<%= qSuffix %>">
+                    Semua <span class="tag-count">(<%= totalRows %>)</span>
+                </a>
+                <% for (String t : tags) { %>
+                <a class="tag-pill <%= t.equals(tagFilter) ? "active" : "" %>"
+                   href="../LeaderboardServlet?tag=<%= java.net.URLEncoder.encode(t, "UTF-8") %><%= qSuffix %>">
+                    <%= esc(t) %>
+                </a>
+                <% } %>
+                <% if (unmatchedCount > 0) { %>
+                <a class="tag-pill <%= "unmatched".equals(tagFilter) ? "active" : "" %>"
+                   href="../LeaderboardServlet?tag=unmatched<%= qSuffix %>">
+                    Tanpa Tag <span class="tag-count">(<%= unmatchedCount %>)</span>
+                </a>
+                <% } %>
+            </div>
+            <form method="get" action="../LeaderboardServlet" role="search" class="d-flex">
+                <input type="hidden" name="tag" value="<%= esc(tagFilter.isEmpty() ? "all" : tagFilter) %>">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="search" class="form-control" name="q" value="<%= esc(searchQuery) %>"
+                           placeholder="Cari nama peserta..." aria-label="Cari nama peserta"
+                           style="min-width: 200px;">
+                    <button class="btn btn-primary" type="submit">Cari</button>
+                </div>
+            </form>
         </div>
+
+        <% if (!searchQuery.isEmpty()) { %>
+        <div class="alert alert-info py-2 small mb-3">
+            <i class="bi bi-search me-1"></i>Hasil pencarian untuk <strong><%= esc(searchQuery) %></strong>
+            &mdash; <%= rows.size() %> peserta.
+            <a href="../LeaderboardServlet?tag=<%= java.net.URLEncoder.encode(tagFilter.isEmpty() ? "all" : tagFilter, "UTF-8") %>" class="alert-link">Reset</a>
+        </div>
+        <% } %>
 
         <% if (filterFromDefault) { %>
         <div class="alert alert-info py-2 small mb-3">
@@ -347,7 +371,11 @@
         <% if (rows.isEmpty()) { %>
         <div class="text-center py-5 text-muted">
             <i class="bi bi-search fs-1 d-block mb-2 opacity-50"></i>
+            <% if (!searchQuery.isEmpty()) { %>
+            Tidak ada peserta dengan nama/email <strong><%= esc(searchQuery) %></strong><% if (!tagFilter.isEmpty() && !"all".equalsIgnoreCase(tagFilter)) { %> pada tag <strong><%= esc(tagFilter) %></strong><% } %>.
+            <% } else { %>
             Tidak ada peserta untuk tag <strong><%= esc(tagFilter) %></strong>.
+            <% } %>
             <br><a href="../LeaderboardServlet?tag=all" class="small">Lihat semua</a>
         </div>
         <% } else { %>
