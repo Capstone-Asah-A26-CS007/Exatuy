@@ -10,6 +10,7 @@
 fastapi>=0.115,<1.0
 uvicorn[standard]>=0.30
 pydantic>=2.7
+python-multipart>=0.0.9     # upload file multipart pada POST /api/ds/upload
 httpx>=0.27                 # klien HTTP ke Google Gemini API & Telegram/WA
 
 # --- NLP / Machine Learning (intent classification, sentiment) ---

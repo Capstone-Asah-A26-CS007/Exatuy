@@ -11,6 +11,7 @@ Endpoint (semua terdokumentasi otomatis di Swagger `/docs`, item #31):
     GET  /api/ai/webhook/messaging      verifikasi challenge WhatsApp
     GET  /api/ai/routes                 tabel routing intent (transparansi)
     GET  /api/ds/analytics              analitik & prediksi remedial (#7)
+    POST /api/ds/upload                 unggah & validasi dataset analitik CSV/JSON (#24)
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from __future__ import annotations
 import socket
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -40,6 +41,7 @@ from .schemas import (
     Role,
     SentimentRequest,
     SentimentResponse,
+    UploadAnalyticsResponse,
 )
 from .sentiment import get_predictor
 
@@ -143,6 +145,7 @@ def root() -> dict:
             "/api/ai/webhook/messaging",
             "/api/ai/routes",
             "/api/ds/analytics",
+            "/api/ds/upload",
         ],
     }
 
@@ -298,3 +301,18 @@ def ds_analytics(
 ) -> AnalyticsResponse:
     payload = analytics.build_payload(grade_level=grade_level, top_n=top_n)
     return AnalyticsResponse(**payload)
+
+
+@app.post(
+    "/api/ds/upload",
+    response_model=UploadAnalyticsResponse,
+    tags=["data-science"],
+    summary="Unggah & validasi dataset analitik CSV/JSON",
+)
+async def ds_upload(file: UploadFile = File(...)) -> UploadAnalyticsResponse:
+    raw_bytes = await file.read()
+    try:
+        result = analytics.ingest_uploaded_dataset(file.filename or "dataset.csv", raw_bytes)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return UploadAnalyticsResponse(**result)
