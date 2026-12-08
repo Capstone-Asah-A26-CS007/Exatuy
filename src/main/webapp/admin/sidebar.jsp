@@ -37,6 +37,21 @@
             </a>
         </li>
         <li>
+            <a href="../MateriServlet?action=adminList" <%= requestURI.contains("MateriServlet") ? "class=\"active\"" : "" %>>
+                <i class="bi bi-book"></i>Materi &amp; Silabus
+            </a>
+        </li>
+        <li>
+            <a href="../FileManagementServlet?action=adminList" <%= requestURI.contains("FileManagementServlet") ? "class=\"active\"" : "" %>>
+                <i class="bi bi-folder2-open"></i>Kelola Files
+            </a>
+        </li>
+        <li>
+            <a href="../ArenaServlet?action=list" <%= requestURI.contains("ArenaServlet") ? "class=\"active\"" : "" %>>
+                <i class="bi bi-controller"></i>Arena Quiz
+            </a>
+        </li>
+        <li>
             <a href="../AdminServlet?action=users" <%= requestURI.contains("AdminServlet") && queryString != null && queryString.contains("users") ? "class=\"active\"" : "" %>>
                 <i class="bi bi-people"></i>Kelola Siswa
             </a>
@@ -118,6 +133,11 @@
             </a>
         </li>
         <li>
+            <a href="../AchievementServlet?action=list" <%= requestURI.contains("AchievementServlet") ? "class=\"active\"" : "" %>>
+                <i class="bi bi-award"></i>Achievements
+            </a>
+        </li>
+        <li>
             <a href="../AdminServlet?action=inactiveStudents" <%= requestURI.contains("AdminServlet") && queryString != null && queryString.contains("inactiveStudents") ? "class=\"active\"" : "" %>>
                 <i class="bi bi-person-dash"></i>Siswa Pasif
             </a>
@@ -138,6 +158,11 @@
         <li>
             <a href="../TestimonialServlet" <%= requestURI.contains("TestimonialServlet") ? "class=\"active\"" : "" %>>
                 <i class="bi bi-chat-square-heart"></i>Kelola Testimonial
+            </a>
+        </li>
+        <li>
+            <a href="../CustomPageServlet?action=list" <%= requestURI.contains("CustomPageServlet") ? "class=\"active\"" : "" %>>
+                <i class="bi bi-link-45deg"></i>Menu Kustom
             </a>
         </li>
         <li><hr class="sidebar-divider bg-white opacity-25 my-2"></li>

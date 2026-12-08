@@ -31,7 +31,7 @@
     <%@ include file="sidebar.jsp" %>
 
     <!-- Main Content -->
-    <div class="main-content">
+    <div class="main-content" id="main-content">
         <!-- Header -->
         <div class="d-flex justify-content-between align-items-center mb-4">
             <div>
@@ -61,6 +61,7 @@
                     </div>
                     <div class="card-body">
                         <form action="../ArenaServlet?action=create" method="POST">
+                            <input type="hidden" name="csrfToken" value="<%= session.getAttribute("csrfToken") != null ? ValidationUtil.sanitizeHtml((String) session.getAttribute("csrfToken")) : "" %>">
                             <!-- Quiz Selection -->
                             <div class="mb-4">
                                 <label for="quizId" class="form-label">Pilih Quiz <span class="text-danger">*</span></label>
