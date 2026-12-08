@@ -72,7 +72,7 @@
                 <div class="card shadow-lg auth-card">
                     <div class="auth-header">
                         <h1><i class="bi bi-mortarboard-fill me-2"></i>Exatuy</h1>
-                        <p class="mb-0 opacity-75">Platform Latihan &amp; Ujian Bimbel Mentari</p>
+                        <p class="mb-0 opacity-75">Platform Latihan &amp; Ujian Online</p>
                     </div>
                     <div class="auth-body">
                         <c:if test="${not empty error}">

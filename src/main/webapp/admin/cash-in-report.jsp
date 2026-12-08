@@ -208,7 +208,7 @@
 
         <div class="alert alert-info py-2 px-3 mb-4 small d-flex align-items-center gap-2">
             <i class="bi bi-info-circle-fill flex-shrink-0"></i>
-            <span>Hanya transaksi berstatus <strong>Berhasil (completed)</strong> yang dihitung sebagai kas masuk riil Bimbel Mentari.</span>
+            <span>Hanya transaksi berstatus <strong>Berhasil (completed)</strong> yang dihitung sebagai kas masuk riil.</span>
         </div>
 
         <!-- Filter & Pencarian -->

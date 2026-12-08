@@ -125,7 +125,7 @@
             <div>
                 <h6 class="fw-bold mb-1">Sistem Pembayaran Sedang dalam Konfigurasi Pengajar</h6>
                 <p class="mb-0 small">
-                    Pengajar belum mengaktifkan pembayaran online maupun rekening transfer. Silakan hubungi pengajar Bimbel Mentari untuk informasi pengisian kuota belajar.
+                    Pengajar belum mengaktifkan pembayaran online maupun rekening transfer. Silakan hubungi pengajar untuk informasi pengisian kuota belajar.
                 </p>
             </div>
         </div>

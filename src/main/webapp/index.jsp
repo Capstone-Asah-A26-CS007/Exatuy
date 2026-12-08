@@ -21,8 +21,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Exatuy Bimbel Mentari — Belajar, Ujian &amp; Presensi</title>
-    <meta name="description" content="Exatuy menemani belajar di Bimbel Mentari: siswa mengerjakan kuis & materi, pengajar memantau presensi dan nilai, orang tua ikut melihat perkembangan anak — semua dalam satu tempat yang mudah dipakai.">
+    <title>Exatuy — Platform Belajar, Ujian &amp; Sertifikasi</title>
+    <meta name="description" content="Exatuy adalah platform asesmen untuk bimbel, tempat les, kursus, dan lembaga sertifikasi: kelola kuis & materi, pantau presensi dan nilai, serta berikan laporan perkembangan kepada orang tua — semua dalam satu tempat.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Architects+Daughter&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
@@ -842,7 +842,7 @@
                     </h1>
 
                     <p class="hero-subtitle reveal">
-                        Platform evaluasi kuis, dompet kuota 12 poin, presensi digital, materi belajar, dan rekap nilai untuk siswa serta pengajar Bimbel Mentari.
+                        Platform evaluasi kuis, dompet kuota 12 poin, presensi digital, materi belajar, dan rekap nilai untuk siswa serta pengajar di bimbel, tempat les, dan lembaga kursus.
                     </p>
 
                     <div class="hero-buttons reveal">
@@ -1035,7 +1035,7 @@
                         Exatuy
                     </h6>
                     <p style="color: rgba(255,255,255,0.7); margin-bottom: 1.5rem;">
-                        Teman belajar Bimbel Mentari: kuis dan materi untuk siswa, pemantauan presensi &amp; nilai untuk pengajar, serta laporan perkembangan anak untuk orang tua.
+                        Platform asesmen untuk bimbel, tempat les, kursus, dan lembaga sertifikasi: kuis &amp; materi untuk siswa, pemantauan presensi &amp; nilai untuk pengajar, serta laporan perkembangan untuk orang tua.
                     </p>
                     <div class="social-links">
                         <a href="https://github.com/Re-xist/" class="social-link" title="GitHub" target="_blank">
