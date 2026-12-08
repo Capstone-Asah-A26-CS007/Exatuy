@@ -12,13 +12,17 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app.rag import load_chunks, rebuild_index  # noqa: E402
+from app.rag import CHROMA_VECTORIZER_PATH, ChromaStore, load_chunks, rebuild_index  # noqa: E402
 
 
 def main() -> None:
     chunks = load_chunks()
     print(f"Korpus: {len({c.doc_id for c in chunks})} dokumen / {len(chunks)} chunk")
     summary = rebuild_index()
+    # Pastikan vectorizer Chroma ikut disinkronkan saat build_index dijalankan
+    # walaupun RAG_BACKEND default adalah tfidf-faiss.
+    ChromaStore._embedding(chunks, force_refit=True, persist=True)  # noqa: SLF001
+    summary["chroma_vectorizer_path"] = str(CHROMA_VECTORIZER_PATH)
     for key, value in summary.items():
         print(f"  {key}: {value}")
 

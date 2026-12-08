@@ -161,7 +161,7 @@ class HealthResponse(BaseModel):
 
 
 class AtRiskStudent(BaseModel):
-    student_id: int
+    student_id: int | str
     grade_level: str
     risk_score: float
     predicted_label: Literal["at_risk", "aman"]
@@ -177,3 +177,18 @@ class AnalyticsResponse(BaseModel):
     at_risk_students: list[AtRiskStudent]
     model_comparison: list[dict[str, Any]]
     recommendations: list[str]
+
+
+class UploadAnalyticsResponse(BaseModel):
+    valid: bool = True
+    uploaded: bool = True
+    format: Literal["csv", "json"]
+    rows_processed: int = Field(..., ge=1)
+    at_risk_count: int = Field(..., ge=0)
+    avg_score: float
+    dummy_data: bool = False
+    retrained: bool = False
+    model_used: str
+    columns: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    message: str

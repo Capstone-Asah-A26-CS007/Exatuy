@@ -280,19 +280,26 @@ class ChromaStore:
             self.space = "cosine"
 
     @classmethod
-    def _embedding(cls, chunks: list[Chunk] | None = None) -> TfidfEmbeddingFunction:
-        """Ambil vectorizer tersimpan; bila belum ada, fit dari korpus."""
+    def _embedding(
+        cls,
+        chunks: list[Chunk] | None = None,
+        *,
+        force_refit: bool = False,
+        persist: bool = True,
+    ) -> TfidfEmbeddingFunction:
+        """Ambil vectorizer tersimpan; atau fit ulang dari korpus bila diminta/belum ada."""
         import joblib
 
-        if CHROMA_VECTORIZER_PATH.exists():
+        if not force_refit and CHROMA_VECTORIZER_PATH.exists():
             return TfidfEmbeddingFunction(joblib.load(CHROMA_VECTORIZER_PATH))
         if chunks is None:
             raise FileNotFoundError(
                 f"Vectorizer chroma belum ada ({CHROMA_VECTORIZER_PATH}); jalankan build_index."
             )
         function = TfidfEmbeddingFunction().fit([c.searchable for c in chunks])
-        CHROMA_VECTORIZER_PATH.parent.mkdir(parents=True, exist_ok=True)
-        joblib.dump(function.vectorizer, CHROMA_VECTORIZER_PATH)
+        if persist:
+            CHROMA_VECTORIZER_PATH.parent.mkdir(parents=True, exist_ok=True)
+            joblib.dump(function.vectorizer, CHROMA_VECTORIZER_PATH)
         return function
 
     @classmethod
@@ -310,7 +317,7 @@ class ChromaStore:
             client.delete_collection(CHROMA_COLLECTION)
         collection = client.create_collection(
             name=CHROMA_COLLECTION,
-            embedding_function=cls._embedding(chunks),
+            embedding_function=cls._embedding(chunks, force_refit=True, persist=(path is None)),
             configuration={"hnsw": {"space": "cosine"}},
         )
         collection.add(

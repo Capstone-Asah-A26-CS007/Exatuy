@@ -143,7 +143,7 @@ Catatan UI: jika `blocked:true` atau `intent:"out_of_context"`, tampilkan
 | `datasetFile` | file | ya* | berkas `.csv` / `.json` (maks. 5 MB) |
 | Header `X-CSRF-Token` | string | ya | token CSRF sesi |
 
-Memvalidasi kolom wajib Data Dictionary (`student_id`, `grade_level`, `attendance_rate`, `avg_time_per_question`, `topic_error_rate`, `completed_exams`, `avg_score`) lalu meneruskan ke `POST /api/ds/upload`. Jika endpoint DS belum aktif atau tidak terjangkau, mengembalikan ringkasan validasi lokal (`available:false`, `fallback:true`, `localSummary`).
+Memvalidasi kolom wajib Data Dictionary (`student_id`, `grade_level`, `attendance_rate`, `avg_time_per_question`, `topic_error_rate`, `completed_exams`, `avg_score`) lalu meneruskan ke `POST /api/ds/upload` di `ai-service` (yang kini aktif memvalidasi, melatih ulang model bila sampel memadai atau melakukan inferensi dataset kecil, dan me-reload `/api/ds/analytics`). Jika layanan AI tidak terjangkau, mengembalikan ringkasan validasi lokal (`available:false`, `fallback:true`, `localSummary`).
 
 ---
 
