@@ -8,6 +8,11 @@
         (List<Testimonial>) request.getAttribute("publishedTestimonials");
 %>
 
+<%-- Bagian "Kata Mereka" hanya dirender bila sudah ada ulasan yang dipublikasikan.
+     Selama belum ada, bagian ini tidak ditampilkan sama sekali agar tidak
+     bertentangan dengan statistik/klaim di sekitarnya. --%>
+<% if (publishedTestimonials != null && !publishedTestimonials.isEmpty()) { %>
+
 <!-- Testimonials Section -->
 <section class="testimonials" id="testimonials">
     <div class="container">
@@ -26,9 +31,6 @@
                 Simak pengalaman siswa yang telah menggunakan platform Exatuy.
             </p>
         </div>
-
-        <% if (publishedTestimonials != null
-                && !publishedTestimonials.isEmpty()) { %>
 
         <div class="row g-4 justify-content-center">
 
@@ -67,17 +69,8 @@
 
         </div>
 
-        <% } else { %>
-
-        <div class="text-center py-4">
-            <i class="bi bi-chat-square-text display-4 text-muted"></i>
-            <p class="text-muted mt-3">
-                Belum ada ulasan yang dipublikasikan.
-            </p>
-        </div>
-
-        <% } %>
-
     </div>
 </section>
 <!-- End Testimonials Section -->
+
+<% } %>

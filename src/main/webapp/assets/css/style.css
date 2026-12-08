@@ -3,23 +3,23 @@
    Style untuk Bimbingan Belajar (SD - SMP)
    ============================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Architects+Daughter&family=Caveat:wght@500;700&display=swap');
 
 :root {
-    /* Educational Color Palette - Soft, Friendly, Engaging */
-    --primary-color: #4A90D9;
+    /* Educational Color Palette - satu set warna (diselaraskan dengan tema krayon handdrawn.css) */
+    --primary-color: #3d7ebd;
     --primary-light: #6BA3DE;
-    --primary-dark: #357ABD;
-    
-    --secondary-color: #F5A623;
-    --secondary-light: #FFB84D;
-    --secondary-dark: #E09000;
-    
-    --accent-green: #7BC67E;
+    --primary-dark: #2c6396;
+
+    --secondary-color: #e8a33d;
+    --secondary-light: #f0bd63;
+    --secondary-dark: #c8871f;
+
+    --accent-green: #5ea86a;
     --accent-green-light: #95D997;
-    --accent-green-dark: #5FB062;
-    
-    --accent-purple: #9B7ED8;
+    --accent-green-dark: #4c8c56;
+
+    --accent-purple: #8f7cc9;
     --accent-purple-light: #B39FDB;
     
     --success-color: #2ECC71;
@@ -783,9 +783,9 @@ a:hover {
 
 .exam-timer {
     font-size: 1.75rem;
-    font-weight: 800;
+    font-weight: 700;
     color: var(--primary-color);
-    font-family: 'Courier New', monospace;
+    font-family: var(--font-family);
     background: white;
     padding: 0.75rem 1.5rem;
     border-radius: var(--radius-lg);

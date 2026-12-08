@@ -5,7 +5,8 @@
    properti layout (display/position/grid) dibiarkan utuh.
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Caveat:wght@500;700&family=Architects+Daughter&display=swap');
+/* Font dimuat sekali lewat @import di style.css (file ini dimuat setelahnya).
+   Halaman publik utama juga memuatnya via <link> di <head> untuk menghindari kedip. */
 
 :root {
     /* Palet krayon / spidol */
@@ -58,15 +59,19 @@ body {
     background-position: 0 0, 11px 11px;
 }
 
-h1, h2, h3,
-.h1, .h2, .h3,
-.display-1, .display-2, .display-3, .display-4, .display-5 {
+/* Font tulisan tangan (Architects Daughter) HANYA untuk judul utama h1/h2.
+   Sisanya (tombol, label, kepala tabel, angka nilai, halaman ujian) memakai Nunito. */
+h1, h2, .h1, .h2 {
     font-family: var(--hd-font-head) !important;
+    /* Architects Daughter hanya punya satu ketebalan; tanpa ini browser
+       menebalkannya secara buatan (faux-bold) dan huruf jadi kabur. */
+    font-weight: 400 !important;
     color: var(--hd-ink) !important;
     letter-spacing: .2px;
 }
 
-h4, h5, h6, .h4, .h5, .h6 {
+h3, h4, h5, h6, .h3, .h4, .h5, .h6,
+.display-1, .display-2, .display-3, .display-4, .display-5 {
     font-family: var(--hd-font) !important;
     font-weight: 700;
     color: var(--hd-ink) !important;
@@ -138,7 +143,7 @@ a:hover { color: var(--hd-orange) !important; }
 .card-header {
     background: var(--hd-paper-2) !important;
     border-bottom: var(--hd-line) dashed var(--hd-ink) !important;
-    font-family: var(--hd-font-head) !important;
+    font-family: var(--hd-font) !important;
     font-weight: 700;
     color: var(--hd-ink) !important;
 }
@@ -154,7 +159,7 @@ a:hover { color: var(--hd-orange) !important; }
    ============================================================ */
 
 .btn {
-    font-family: var(--hd-font-head) !important;
+    font-family: var(--hd-font) !important;
     font-weight: 700;
     letter-spacing: .3px;
     border: var(--hd-line) solid var(--hd-ink) !important;
@@ -256,7 +261,7 @@ a:hover { color: var(--hd-orange) !important; }
 }
 
 .table th {
-    font-family: var(--hd-font-head) !important;
+    font-family: var(--hd-font) !important;
     background: var(--hd-paper-2) !important;
     border-bottom: var(--hd-line) solid var(--hd-ink) !important;
     color: var(--hd-ink) !important;
@@ -280,7 +285,7 @@ nav.navbar {
 }
 
 .navbar-brand {
-    font-family: var(--hd-font-head) !important;
+    font-family: var(--hd-font) !important;
     font-weight: 700;
     letter-spacing: .5px;
     color: #fffef9 !important;
@@ -387,7 +392,7 @@ nav.navbar {
 }
 
 .sidebar .sidebar-brand {
-    font-family: var(--hd-font-head) !important;
+    font-family: var(--hd-font) !important;
     font-weight: 700;
     border-bottom: var(--hd-line) dashed rgba(255,255,255,.5) !important;
 }
@@ -428,7 +433,7 @@ nav.navbar {
 }
 
 .sidebar .sidebar-menu li.sidebar-heading {
-    font-family: var(--hd-font-head) !important;
+    font-family: var(--hd-font) !important;
     letter-spacing: 1.5px;
     color: rgba(255,255,255,.75) !important;
 }
@@ -619,7 +624,8 @@ nav.navbar {
 
 /* --- 10.14 Hitungan berjalan (count-up feel) --- */
 .stat-value, .stat-number, .quota-value {
-    font-family: var(--hd-font-head) !important;
+    font-family: var(--hd-font) !important;
+    font-weight: 700;
     color: var(--hd-ink) !important;
 }
 
@@ -706,7 +712,8 @@ nav.navbar {
    ============================================================ */
 
 .hero { background: var(--hd-blue-soft) !important; }
-.hero-shape-1, .hero-shape-2, .hero-shape-3 { opacity: .12 !important; }
+/* Bentuk blob lama (gradasi ungu/violet) dimatikan — tidak dipakai tema krayon. */
+.hero-shape-1, .hero-shape-2, .hero-shape-3 { display: none !important; }
 
 .hero-card {
     border: var(--hd-line) solid var(--hd-ink) !important;
@@ -740,7 +747,7 @@ nav.navbar {
     border-radius: var(--hd-r-pill) !important;
     background: #fffef9 !important;
     color: var(--hd-ink) !important;
-    font-family: var(--hd-font-head) !important;
+    font-family: var(--hd-font) !important;
     box-shadow: var(--hd-shadow-sm);
 }
 
@@ -750,7 +757,7 @@ nav.navbar {
     border: var(--hd-line) solid var(--hd-ink) !important;
     border-radius: var(--hd-r-pill) !important;
     box-shadow: var(--hd-shadow) !important;
-    font-family: var(--hd-font-head) !important;
+    font-family: var(--hd-font) !important;
 }
 
 .btn-outline-lg {
@@ -872,6 +879,7 @@ html body .hero .container { position: relative; z-index: 2; }
 
 html body .hero-title {
     font-family: var(--hd-font-head) !important;
+    font-weight: 400 !important;
     background: none !important;
     -webkit-text-fill-color: var(--hd-ink) !important;
     color: var(--hd-ink) !important;
@@ -903,7 +911,7 @@ html body .section-label {
     border: 2px solid var(--hd-ink) !important;
     border-radius: var(--hd-r-pill) !important;
     color: var(--hd-ink) !important;
-    font-family: var(--hd-font-head) !important;
+    font-family: var(--hd-font) !important;
     box-shadow: var(--hd-shadow-sm) !important;
 }
 
@@ -928,7 +936,7 @@ html body .floating-card-icon {
 
 html body .hero-card-title,
 html body .floating-card-title {
-    font-family: var(--hd-font-head) !important;
+    font-family: var(--hd-font) !important;
     color: var(--hd-ink) !important;
 }
 
@@ -947,7 +955,7 @@ html body .btn-login {
     border: var(--hd-line) solid var(--hd-ink) !important;
     border-radius: var(--hd-r-pill) !important;
     box-shadow: var(--hd-shadow) !important;
-    font-family: var(--hd-font-head) !important;
+    font-family: var(--hd-font) !important;
     font-weight: 700 !important;
 }
 
@@ -967,7 +975,7 @@ html body .btn-register {
     border: var(--hd-line) solid var(--hd-ink) !important;
     border-radius: var(--hd-r-pill) !important;
     box-shadow: var(--hd-shadow-sm) !important;
-    font-family: var(--hd-font-head) !important;
+    font-family: var(--hd-font) !important;
 }
 
 html body .btn-outline-lg:hover,
@@ -980,6 +988,7 @@ html body .btn-register:hover {
 /* Section & kartu fitur landing */
 html body .section-title {
     font-family: var(--hd-font-head) !important;
+    font-weight: 400 !important;
     color: var(--hd-ink) !important;
 }
 
@@ -1002,7 +1011,7 @@ html body .feature-card:hover {
 }
 
 html body .feature-card h5 {
-    font-family: var(--hd-font-head) !important;
+    font-family: var(--hd-font) !important;
     color: var(--hd-ink) !important;
 }
 
@@ -1020,7 +1029,7 @@ html body .feature-icon {
 
 /* Navbar landing */
 html body .navbar-brand {
-    font-family: var(--hd-font-head) !important;
+    font-family: var(--hd-font) !important;
     background: none !important;
     -webkit-text-fill-color: var(--hd-ink) !important;
     color: var(--hd-ink) !important;
@@ -1035,7 +1044,7 @@ html body .nav-link {
 html body .stats { background: var(--hd-ink) !important; }
 
 html body .stat-number {
-    font-family: var(--hd-font-head) !important;
+    font-family: var(--hd-font) !important;
     color: #fffef9 !important;
 }
 
@@ -1065,6 +1074,7 @@ html body .cta-card {
 
 html body .cta-title {
     font-family: var(--hd-font-head) !important;
+    font-weight: 400 !important;
     color: var(--hd-ink) !important;
 }
 
@@ -1080,7 +1090,7 @@ html body .footer {
 }
 
 html body .footer-title {
-    font-family: var(--hd-font-head) !important;
+    font-family: var(--hd-font) !important;
     color: #fffef9 !important;
 }
 

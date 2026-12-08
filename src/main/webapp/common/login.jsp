@@ -21,6 +21,9 @@
     <title>Masuk - Exatuy</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Architects+Daughter&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
     <link href="../assets/css/style.css" rel="stylesheet">
     <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg?v=4">
     <style>
@@ -105,7 +108,7 @@
                                     </button>
                                 </div>
                                 <div class="text-end mt-1">
-                                    <a href="../ForgotPinServlet" class="small text-decoration-none">Lupa PIN?</a>
+                                    <a href="../ForgotPinServlet" class="small text-decoration-none">Lupa Password / PIN?</a>
                                 </div>
                             </div>
                             <div class="mb-3 form-check">

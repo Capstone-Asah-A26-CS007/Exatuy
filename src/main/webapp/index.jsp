@@ -21,9 +21,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Exatuy - Platform Ujian Online Modern</title>
-    <meta name="description" content="Platform ujian online dengan fitur lengkap untuk kebutuhan asesmen modern dan evaluasi pembelajaran">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <title>Exatuy Bimbel Mentari — Belajar, Ujian &amp; Presensi</title>
+    <meta name="description" content="Exatuy menemani belajar di Bimbel Mentari: siswa mengerjakan kuis & materi, pengajar memantau presensi dan nilai, orang tua ikut melihat perkembangan anak — semua dalam satu tempat yang mudah dipakai.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Architects+Daughter&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link href="assets/css/style.css" rel="stylesheet">
@@ -32,9 +34,9 @@
     <style>
         /* ===== ROOT VARIABLES ===== */
         :root {
-            --primary: #6366f1;
-            --primary-dark: #4f46e5;
-            --primary-light: #818cf8;
+            --primary: #4A90D9;
+            --primary-dark: #357ABD;
+            --primary-light: #6BA3DE;
             --secondary: #06b6d4;
             --accent: #f43f5e;
             --success: #10b981;
@@ -43,7 +45,7 @@
             --gray: #64748b;
             --light: #f8fafc;
             --white: #ffffff;
-            --gradient-primary: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            --gradient-primary: linear-gradient(135deg, #4A90D9 0%, #357ABD 100%);
             --gradient-secondary: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
             --gradient-accent: linear-gradient(135deg, #f43f5e 0%, #f97316 100%);
             --shadow-sm: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
@@ -64,7 +66,7 @@
         }
 
         body {
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             overflow-x: hidden;
             color: var(--dark);
             background: var(--white);
@@ -97,47 +99,6 @@
             color: var(--hd-blue, #3d7ebd);
         }
 
-        .navbar-brand .brand-icon {
-            width: 42px;
-            height: 42px;
-            background: var(--gradient-primary);
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-size: 1.25rem;
-            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
-        }
-
-        .nav-link {
-            color: rgba(15, 23, 42, 0.85) !important;
-            font-weight: 600;
-            padding: 0.625rem 1.25rem !important;
-            position: relative;
-            transition: all 0.3s ease;
-        }
-
-        .nav-link::after {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            left: 50%;
-            width: 0;
-            height: 2px;
-            background: var(--primary);
-            transition: all 0.3s ease;
-            transform: translateX(-50%);
-        }
-
-        .nav-link:hover::after {
-            width: 70%;
-        }
-
-        .nav-link:hover {
-            color: var(--primary) !important;
-        }
-
         .btn-login {
             background: var(--gradient-primary);
             border: none;
@@ -146,12 +107,10 @@
             padding: 0.625rem 1.75rem;
             border-radius: 50px;
             transition: all 0.3s ease;
-            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
         }
 
         .btn-login:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.4);
             color: white;
         }
 
@@ -170,7 +129,6 @@
             border-color: var(--primary);
             color: white;
             transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.3);
         }
 
         /* ===== HERO SECTION ===== */
@@ -480,7 +438,6 @@
             color: white;
             font-size: 1.75rem;
             margin-bottom: 1.5rem;
-            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
         }
 
         .feature-card h5 {
@@ -566,7 +523,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: rgba(99, 102, 241, 0.1);
+            background: rgba(61, 126, 189, 0.12);
             color: var(--primary);
             font-size: 1.25rem;
         }
@@ -675,12 +632,10 @@
             border-radius: 50px;
             font-size: 1.125rem;
             transition: all 0.3s ease;
-            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.3);
         }
 
         .btn-primary-lg:hover {
             transform: translateY(-3px);
-            box-shadow: 0 12px 35px rgba(99, 102, 241, 0.4);
             color: white;
         }
 
@@ -700,7 +655,6 @@
             border-color: var(--primary);
             color: white;
             transform: translateY(-3px);
-            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.2);
         }
 
         /* ===== FOOTER ===== */
@@ -804,6 +758,14 @@
 
             .hero-image {
                 margin-top: 3rem;
+            }
+
+            /* Di HP, kartu melayang (absolute) menimpa teks kartu hero.
+               Tumpuk berurutan agar semua teks terbaca. */
+            .floating-card {
+                position: static !important;
+                margin-top: 0.75rem;
+                animation: none;
             }
 
             .section-title {
@@ -992,7 +954,7 @@
 
                 <!-- Portal Orang Tua -->
                 <div class="feature-card reveal">
-                    <div class="feature-icon" style="background: linear-gradient(135deg, #9B7ED8, #7B5CBF);">
+                    <div class="feature-icon" style="background: linear-gradient(135deg, #6BA3DE, #4A90D9);">
                         <i class="bi bi-people"></i>
                     </div>
                     <h5>Portal Orang Tua</h5>
@@ -1025,13 +987,13 @@
                     <div class="feature-icon">
                         <i class="bi bi-shield-check"></i>
                     </div>
-                    <h5>Sistem Keamanan</h5>
-                    <p>Keamanan tingkat enterprise untuk menjaga integritas data dan ujian.</p>
+                    <h5>Data Anak Aman</h5>
+                    <p>Nilai, presensi, dan data pribadi siswa dijaga rahasia.</p>
                     <ul class="feature-list">
-                        <li><i class="bi bi-check-circle-fill"></i>Rate limiting</li>
-                        <li><i class="bi bi-check-circle-fill"></i>CSRF protection</li>
-                        <li><i class="bi bi-check-circle-fill"></i>BCrypt hashing</li>
-                        <li><i class="bi bi-check-circle-fill"></i>Session security</li>
+                        <li><i class="bi bi-check-circle-fill"></i>Hanya siswa &amp; pengajar yang bisa masuk</li>
+                        <li><i class="bi bi-check-circle-fill"></i>PIN siswa disimpan terenkripsi</li>
+                        <li><i class="bi bi-check-circle-fill"></i>Ujian tidak bisa diubah orang lain</li>
+                        <li><i class="bi bi-check-circle-fill"></i>Data pribadi tidak muncul di watermark ujian</li>
                     </ul>
                 </div>
             </div>
@@ -1041,50 +1003,6 @@
     <!-- Testimonials Section -->
     <jsp:include page="/PublicTestimonialsServlet" />
     <!-- End Testimonials Section -->
-
-    <!-- Stats Section -->
-    <section class="stats">
-        <div class="container">
-            <div class="row g-4">
-                <div class="col-md-3 col-6 reveal">
-                    <div class="stat-item">
-                        <div class="stat-icon">
-                            <i class="bi bi-people"></i>
-                        </div>
-                        <div class="stat-number">500+</div>
-                        <div class="stat-label">Siswa Aktif</div>
-                    </div>
-                </div>
-                <div class="col-md-3 col-6 reveal">
-                    <div class="stat-item">
-                        <div class="stat-icon">
-                            <i class="bi bi-journal-text"></i>
-                        </div>
-                        <div class="stat-number">1200+</div>
-                        <div class="stat-label">Quiz Dibuat</div>
-                    </div>
-                </div>
-                <div class="col-md-3 col-6 reveal">
-                    <div class="stat-item">
-                        <div class="stat-icon">
-                            <i class="bi bi-building"></i>
-                        </div>
-                        <div class="stat-number">50+</div>
-                        <div class="stat-label">Bimbel Bergabung</div>
-                    </div>
-                </div>
-                <div class="col-md-3 col-6 reveal">
-                    <div class="stat-item">
-                        <div class="stat-icon">
-                            <i class="bi bi-graph-up-arrow"></i>
-                        </div>
-                        <div class="stat-number">98%</div>
-                        <div class="stat-label">Kepuasan</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
 
     <!-- CTA Section -->
     <section class="cta">
@@ -1117,7 +1035,7 @@
                         Exatuy
                     </h6>
                     <p style="color: rgba(255,255,255,0.7); margin-bottom: 1.5rem;">
-                        Platform ujian online modern untuk kebutuhan asesmen dan evaluasi pembelajaran yang lengkap dan mudah digunakan.
+                        Teman belajar Bimbel Mentari: kuis dan materi untuk siswa, pemantauan presensi &amp; nilai untuk pengajar, serta laporan perkembangan anak untuk orang tua.
                     </p>
                     <div class="social-links">
                         <a href="https://github.com/Re-xist/" class="social-link" title="GitHub" target="_blank">
@@ -1189,42 +1107,6 @@
             });
         });
 
-        // Animate stats on scroll
-        const animateStats = () => {
-            const statNumbers = document.querySelectorAll('.stat-number');
-            statNumbers.forEach(stat => {
-                const text = stat.textContent;
-                if (text.includes('+')) return;
-
-                const target = parseInt(text);
-                let current = 0;
-                const increment = target / 50;
-                const timer = setInterval(() => {
-                    current += increment;
-                    if (current >= target) {
-                        stat.textContent = target + (text.includes('%') ? '%' : '+');
-                        clearInterval(timer);
-                    } else {
-                        stat.textContent = Math.floor(current);
-                    }
-                }, 30);
-            });
-        };
-
-        let statsAnimated = false;
-        const statsSection = document.querySelector('.stats');
-        const statsObserver = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting && !statsAnimated) {
-                    animateStats();
-                    statsAnimated = true;
-                }
-            });
-        }, { threshold: 0.5 });
-
-        if (statsSection) {
-            statsObserver.observe(statsSection);
-        }
     </script>
 </body>
 </html>
