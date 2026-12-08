@@ -37,12 +37,12 @@ Modul kode:
 | `app/rag.py` | Chunking materi, backend FAISS (TF-IDF) & ChromaDB, retriever |
 | `app/llm.py` | Prompt persona "Kakak Tutor Mentari", Gemini client, cache LRU, fallback statis |
 | `app/sentiment.py` | Model sentimen ulasan siswa (`positif`/`negatif`) |
-| `app/analytics.py` | Penyaji analitik DS & prediksi siswa berisiko |
+| `app/analytics.py` | Penyaji analitik DS, ingest upload dataset, & prediksi siswa berisiko |
 | `app/messaging.py` | Parser payload Telegram/WhatsApp + pengiriman balasan |
 | `scripts/train_intent.py` | Latih + bandingkan 3 model intent (GridSearchCV) |
-| `scripts/ds_pipeline.py` | Dataset sintetis, FE, LR vs RF, evaluasi before/after |
-| `scripts/build_index.py` | Bangun ulang index RAG dari `data/knowledge/` |
-| `tests/` | 70 uji otomatis (guardrails, intent, RAG FAISS + ChromaDB, kontrak HTTP) |
+| `scripts/ds_pipeline.py` | Dataset sintetis, validator upload, FE, LR vs RF, evaluasi before/after |
+| `scripts/build_index.py` | Bangun ulang index RAG & vectorizer dari `data/knowledge/` |
+| `tests/` | Suite uji otomatis (guardrails, intent, RAG FAISS + ChromaDB, DS upload, dataset kurikulum, kontrak HTTP) |
 
 ---
 
@@ -192,7 +192,36 @@ untuk ikut memeriksa konektivitas MySQL.
 
 Query: `grade_level` (opsional, mis. `SMP-8`), `top_n` (default 5). Response memuat
 `kpi`, `hardest_topics`, `at_risk_students`, `model_comparison`, `recommendations`,
-dan penanda `dummy_data: true`.
+dan penanda `dummy_data: true` (otomatis `false` setelah pengajar mengunggah data nyata).
+
+### 3.7 `POST /api/ds/upload` — unggah & validasi dataset analitik (`#24`)
+
+Form multipart field `file` (ekstensi `.csv` atau `.json`, UTF-8, maks. `5 MB`).
+Kolom wajib Data Dictionary: `student_id`, `grade_level`, `attendance_rate` (`0..1`),
+`avg_time_per_question` (`>0..3600`), `topic_error_rate` (`0..1`), `completed_exams`,
+dan `avg_score` (`0..100`). Opsional: `at_risk`, `quota_used`, `dummy_data`, serta `error_<topik>`.
+
+- Dataset dengan `>= 10` baris dan kedua kelas seimbang (`>= 2` per kelas) melatih ulang LR vs RF secara otomatis dan memperbarui `models/ds_models.joblib` + `reports/ds_model_comparison.json`.
+- Dataset kecil (`< 10` baris, mis. contoh 2 baris dari UI admin) atau kelas tunggal memakai model aktif/heuristik untuk menghitung ulang risiko per siswa dan `hardest_topics` tanpa error, serta menandai `retrained: false` dengan `warnings[]`.
+
+Contoh respons sukses (`200`):
+
+```json
+{
+  "valid": true,
+  "uploaded": true,
+  "format": "csv",
+  "rows_processed": 24,
+  "at_risk_count": 9,
+  "avg_score": 68.5,
+  "dummy_data": false,
+  "retrained": true,
+  "model_used": "LogisticRegression (engineered)",
+  "columns": ["student_id", "grade_level", "attendance_rate", "..."],
+  "warnings": [],
+  "message": "Dataset CSV diterima (24 siswa, 9 terdeteksi berisiko, model dilatih ulang)."
+}
+```
 
 ---
 
@@ -266,12 +295,16 @@ penambahan data nyata (dengan persetujuan orang tua/wali).
 
 ## 5. RAG pipeline (item `#3`)
 
-- **Korpus:** 6 dokumen ringkasan Kurikulum Merdeka di `data/knowledge/`
-  (Matematika SD & SMP, IPA SD & SMP, Bahasa Indonesia, panduan layanan bimbel)
-  → 28 chunk setelah dipecah per heading `##`.
+- **Korpus:** 20 dokumen ringkasan Kurikulum Merdeka di `data/knowledge/`
+  (6 dokumen inti + 14 modul Kurikulum Merdeka SD kelas 3–6 & SMP kelas 7–9 mapel Matematika & IPA hasil kurasi FR-002)
+  → 98 chunk setelah dipecah per heading `##`.
 - **Metadata per chunk:** `doc_id`, `title`, `grade_level` (mis. `SD-3..SD-6`,
-  `SEMUA`), `subject`, `heading`. Front matter markdown diparsing oleh
+  `SMP-8`, `SEMUA`), `subject`, `heading`. Front matter markdown diparsing oleh
   `app/rag.py::load_chunks`.
+- **Dataset terstruktur (`data/curriculum/`) & DB seed FR-002:**
+  - `data/curriculum/ringkasan_materi_kurikulum_merdeka.{json,csv}` — 14 modul materi SD 3–6 & SMP 7–9 (Matematika & IPA).
+  - `data/curriculum/bank_soal_kurikulum_merdeka.{json,csv}` — 56 soal pilihan ganda terkurasi lengkap dengan kunci dan pembahasan (CSV kompatibel `QuestionImportExportService`).
+  - `../sql/seed_kurikulum_merdeka_fr002.sql` — skrip SQL idempotent untuk mengisi tabel `materials` dan bank soal `questions`.
 - **Backend vektor (dua-duanya didukung, PRD §9.2):**
   - `tfidf-faiss` *(default)* — TF-IDF word 1-2 gram + L2-normalize, disimpan di
     `faiss.IndexFlatIP`. Offline, tanpa unduhan model, ~50 KB artefak.
@@ -284,7 +317,7 @@ penambahan data nyata (dengan persetujuan orang tua/wali).
     Chroma kini jalan sepenuhnya offline dan **terverifikasi serta menghasilkan
     skor identik dengan FAISS** (lihat `tests/test_rag_chroma.py`).
 - **Retrieval:** cosine similarity + *soft prior* jenjang (`+0.05` bila jenjang
-  chunk cocok) dan mapel (`+0.03`), ambang `RAG_MIN_SCORE=0.12`, `top_k=4`.
+  chunk cocok) dan mapel (`+0.03`), ambang `RAG_MIN_SCORE=0.08`, `top_k=4`.
   `strict_subject=true` memfilter keras ke mapel yang diminta (dipakai endpoint
   pembahasan soal).
 
@@ -476,6 +509,8 @@ Hasil terakhir: **70 passed** (~1,4 s). Cakupan:
 - `tests/test_rag_chroma.py` — backend ChromaDB: koleksi terbangun, tidak memakai
   embedding ONNX, ruang cosine, relevansi retrieval, dan **kesamaan skor dengan
   FAISS** (< 1e-3).
+- `tests/test_ds_upload.py` — validator CSV/JSON `POST /api/ds/upload`, retrain vs fallback dataset minimal UI, dan refresh `GET /api/ds/analytics`.
+- `tests/test_curriculum_dataset.py` — cakupan 14 modul materi Kurikulum Merdeka + 56 soal bank soal (CSV/JSON) dan integrasi retrieval RAG.
 - `tests/test_api.py` — `/docs`, `/openapi.json`, health, chat (materi, kuota,
   out-of-context, validasi 422), explain (fallback + filter mapel), sentimen,
   webhook Telegram & WhatsApp, analitik DS, tabel routing.

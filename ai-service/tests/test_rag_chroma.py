@@ -31,9 +31,11 @@ def chroma_store(tmp_path_factory):
 
 
 def test_backend_berhasil_dibangun(chroma_store) -> None:
+    expected_chunks = len(load_chunks())
+    assert expected_chunks >= 28
     assert chroma_store.name == "chroma"
-    assert len(chroma_store.chunks) == 28
-    assert chroma_store.collection.count() == 28
+    assert len(chroma_store.chunks) == expected_chunks
+    assert chroma_store.collection.count() == expected_chunks
 
 
 def test_tidak_memakai_embedding_onnx_yang_butuh_unduhan(chroma_store) -> None:

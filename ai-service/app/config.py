@@ -38,7 +38,9 @@ class Settings:
     # chroma       -> ChromaDB persisten + embedding ONNX (butuh unduh model)
     rag_backend: str = os.getenv("RAG_BACKEND", "tfidf-faiss").strip().lower()
     rag_top_k: int = int(os.getenv("RAG_TOP_K", "4"))
-    rag_min_score: float = float(os.getenv("RAG_MIN_SCORE", "0.12"))
+    # Ambang cosine TF-IDF dikalibrasi 0.08 agar korpus Kurikulum Merdeka (20 dokumen / 98 chunk)
+    # tetap menjaring query umum tanpa meloloskan teks tak terkait (skor 0.0).
+    rag_min_score: float = float(os.getenv("RAG_MIN_SCORE", "0.08"))
 
     # --- Guardrails (FR-005 #6) ---
     # Ambang confidence minimum untuk menerima hasil klasifikasi intent.
