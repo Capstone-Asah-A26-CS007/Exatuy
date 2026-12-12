@@ -1,5 +1,7 @@
 package com.examora.controller;
 
+import com.examora.dao.SettingsDAO;
+import com.examora.service.FeedbackWindow;
 import com.examora.dao.QuizParticipantDAO;
 import com.examora.dao.SubmissionDAO;
 import com.examora.dao.FeedbackDAO;
@@ -33,6 +35,8 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -49,6 +53,7 @@ public class ExamServlet extends HttpServlet {
     private QuizParticipantDAO quizParticipantDAO;
     private SubmissionDAO submissionDAO;
     private final FeedbackDAO feedbackDAO = new FeedbackDAO();
+    private final SettingsDAO settingsDAO = new SettingsDAO();
     private AuditService auditService;
     private InformationBoardDAO informationBoardDAO;
     private CustomPageDAO customPageDAO;
@@ -60,6 +65,18 @@ public class ExamServlet extends HttpServlet {
     static final int SUBMIT_GRACE_SECONDS = 5;
 
     private static final Map<Integer, Object> START_LOCKS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private int getFeedbackWindowStartDay() {
+    String value = settingsDAO.getSetting(
+            "feedback_window_start_day");
+
+    try {
+        return FeedbackWindow.normalizeStartDay(
+                Integer.parseInt(value));
+    } catch (NumberFormatException | NullPointerException e) {
+        return FeedbackWindow.DEFAULT_START_DAY;
+    }
+}
 
     @Override
     public void init() throws ServletException {
@@ -970,20 +987,53 @@ public class ExamServlet extends HttpServlet {
             // Get ALL questions for the quiz (not just answered ones)
             // This ensures unanswered questions are also shown in the result
             List<Answer> allAnswers = submissionService.getAllQuestionsWithAnswers(submissionId, submission.getQuizId());
-            submission.setAnswers(allAnswers);
-
+            submission.setAnswers(allAnswers);                       
             boolean hasStudentFeedback = false;
+            boolean feedbackWindowOpen = false;
+            boolean feedbackAlreadySentThisMonth = false;
+
             if (user.isPeserta()
                     && submission.getUserId().equals(user.getId())
                     && submission.isCompleted()) {
+
+                // Periksa periode feedback berdasarkan waktu WIB.
+                LocalDate today = FeedbackWindow.today();
+                YearMonth currentPeriod = YearMonth.from(today);
+
+                int configuredStartDay = getFeedbackWindowStartDay();
+
+                // Periksa apakah hari ini sudah memasuki jendela feedback.
+                feedbackWindowOpen = FeedbackWindow.isWithinWindow(
+                        today, configuredStartDay);
+
                 try {
-                    hasStudentFeedback = feedbackDAO.findByAttemptId(submissionId);
+                    // Pertahankan pemeriksaan feedback pada attempt ini.
+                    hasStudentFeedback = feedbackDAO.findByAttemptId(
+                            submissionId);
+
+                    // Periksa apakah siswa sudah mengirim feedback bulan ini,
+                    // termasuk melalui attempt yang berbeda.
+                    feedbackAlreadySentThisMonth =
+                            feedbackDAO.hasFeedbackThisMonth(
+                                    user.getId(),
+                                    currentPeriod.toString());
+
                 } catch (SQLException e) {
                     getServletContext().log(
                             "Error checking student feedback", e);
+
+                    // Jika pemeriksaan database gagal, jangan tampilkan form.
+                    feedbackAlreadySentThisMonth = true;
                 }
             }
-            request.setAttribute("hasStudentFeedback", hasStudentFeedback);
+
+            request.setAttribute(
+                    "hasStudentFeedback", hasStudentFeedback);
+            request.setAttribute(
+                    "feedbackWindowOpen", feedbackWindowOpen);
+            request.setAttribute(
+                    "feedbackAlreadySentThisMonth",
+                    feedbackAlreadySentThisMonth);
 
             request.setAttribute("submission", submission);
             request.setAttribute("quiz", quiz);
