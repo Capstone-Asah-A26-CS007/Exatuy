@@ -65,6 +65,14 @@
         request.getAttribute("hasStudentFeedback")
     );
 
+    boolean feedbackWindowOpen = Boolean.TRUE.equals(
+    request.getAttribute("feedbackWindowOpen")
+    );
+
+    boolean feedbackAlreadySentThisMonth = Boolean.TRUE.equals(
+        request.getAttribute("feedbackAlreadySentThisMonth")
+    );
+
     String feedbackSuccess = (String) session.getAttribute("flashFeedbackSuccess");
     String feedbackError = (String) session.getAttribute("flashFeedbackError");
 
@@ -171,6 +179,21 @@
                         <i class="bi bi-check-circle me-2"></i>
                         Terima kasih! Ulasan kamu sudah kami terima.
                     </div>
+
+                <% } else if (feedbackAlreadySentThisMonth) { %>
+                    <div class="alert alert-info mb-0">
+                        <i class="bi bi-calendar-check me-2"></i>
+                        Kamu sudah mengirim ulasan untuk bulan ini.
+                        Terima kasih atas partisipasimu!
+                    </div>
+
+                <% } else if (!feedbackWindowOpen) { %>
+                    <div class="alert alert-warning mb-0">
+                        <i class="bi bi-calendar-event me-2"></i>
+                        Form ulasan hanya tersedia pada minggu terakhir setiap bulan.
+                        Silakan kembali saat periode feedback dibuka.
+                    </div>
+
                 <% } else { %>
                     <form action="../FeedbackServlet" method="post" class="text-start">
                         <input type="hidden" name="attemptId" value="<%= submission.getId() %>">
@@ -179,10 +202,11 @@
                         <label class="form-label fw-semibold d-block text-center">
                             Berikan rating (1–5 bintang)
                         </label>
+
                         <div class="student-rating mb-4">
                             <% for (int rating = 5; rating >= 1; rating--) { %>
                                 <input type="radio" id="rating<%= rating %>"
-                                       name="rating" value="<%= rating %>" required>
+                                    name="rating" value="<%= rating %>" required>
                                 <label for="rating<%= rating %>" title="<%= rating %> bintang">
                                     <i class="bi bi-star-fill"></i>
                                 </label>
@@ -192,10 +216,11 @@
                         <label for="feedbackText" class="form-label fw-semibold">
                             Ulasan atau saran
                         </label>
+
                         <textarea class="form-control mb-3" id="feedbackText"
-                                  name="feedbackText" rows="4" maxlength="1000"
-                                  placeholder="Ceritakan pengalamanmu mengikuti ujian ini..."
-                                  required></textarea>
+                                name="feedbackText" rows="4" maxlength="1000"
+                                placeholder="Ceritakan pengalamanmu mengikuti ujian ini..."
+                                required></textarea>
 
                         <div class="text-center">
                             <button type="submit" class="btn btn-primary px-4">

@@ -1,10 +1,11 @@
-
 package com.examora.controller;
 
 import com.examora.dao.FeedbackDAO;
+import com.examora.dao.SettingsDAO;
 import com.examora.dao.SubmissionDAO;
 import com.examora.model.Submission;
 import com.examora.model.User;
+import com.examora.service.FeedbackWindow;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -15,12 +16,31 @@ import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.YearMonth;
 
 @WebServlet("/FeedbackServlet")
 public class FeedbackServlet extends HttpServlet {
 
     private final FeedbackDAO feedbackDAO = new FeedbackDAO();
     private final SubmissionDAO submissionDAO = new SubmissionDAO();
+    private final SettingsDAO settingsDAO = new SettingsDAO();
+
+    /**
+     * Membaca konfigurasi tanggal pembukaan feedback.
+     * Default: tanggal 25.
+     */
+    private int getFeedbackWindowStartDay() {
+        String value = settingsDAO.getSetting(
+                "feedback_window_start_day");
+
+        try {
+            return FeedbackWindow.normalizeStartDay(
+                    Integer.parseInt(value));
+        } catch (NumberFormatException | NullPointerException e) {
+            return FeedbackWindow.DEFAULT_START_DAY;
+        }
+    }
 
     @Override
     protected void doPost(HttpServletRequest request,
@@ -35,14 +55,14 @@ public class FeedbackServlet extends HttpServlet {
                 ? (User) session.getAttribute("user")
                 : null;
 
-        // Pastikan pengguna sudah login
+        // Pastikan pengguna sudah login.
         if (user == null) {
             response.sendRedirect(
                     request.getContextPath() + "/LoginServlet");
             return;
         }
 
-        // Hanya peserta yang boleh mengirim feedback
+        // Hanya peserta yang boleh mengirim feedback.
         if (!user.isPeserta()) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
@@ -55,7 +75,7 @@ public class FeedbackServlet extends HttpServlet {
         int attemptId;
         int rating;
 
-        // Validasi ID ujian
+        // Validasi ID ujian.
         try {
             attemptId = Integer.parseInt(attemptIdParam);
 
@@ -71,7 +91,7 @@ public class FeedbackServlet extends HttpServlet {
         String resultURL = request.getContextPath()
                 + "/ExamServlet?action=result&submissionId=" + attemptId;
 
-        // Validasi rating 1-5
+        // Validasi rating 1-5.
         try {
             rating = Integer.parseInt(ratingParam);
 
@@ -89,7 +109,7 @@ public class FeedbackServlet extends HttpServlet {
             return;
         }
 
-        // Validasi isi feedback
+        // Validasi isi feedback.
         if (feedbackText == null || feedbackText.trim().isEmpty()) {
             session.setAttribute(
                     "flashFeedbackError",
@@ -113,7 +133,7 @@ public class FeedbackServlet extends HttpServlet {
         }
 
         try {
-            // Ambil data ujian berdasarkan ID
+            // Ambil data ujian berdasarkan ID.
             Submission submission = submissionDAO.findById(attemptId);
 
             if (submission == null) {
@@ -121,13 +141,13 @@ public class FeedbackServlet extends HttpServlet {
                 return;
             }
 
-            // Pastikan ujian benar-benar milik peserta yang login
+            // Pastikan ujian benar-benar milik peserta yang login.
             if (!submission.getUserId().equals(user.getId())) {
                 response.sendError(HttpServletResponse.SC_FORBIDDEN);
                 return;
             }
 
-            // Feedback hanya boleh dikirim setelah ujian selesai
+            // Feedback hanya boleh dikirim setelah ujian selesai.
             if (!submission.isCompleted()) {
                 session.setAttribute(
                         "flashFeedbackError",
@@ -138,7 +158,48 @@ public class FeedbackServlet extends HttpServlet {
                 return;
             }
 
-            // Cegah pengiriman feedback lebih dari sekali
+            // Tentukan periode berdasarkan tanggal WIB.
+            LocalDate today = FeedbackWindow.today();
+            YearMonth currentPeriod = YearMonth.from(today);
+            String periodMonth = currentPeriod.toString();
+
+            // Ambil konfigurasi tanggal pembukaan.
+            int configuredStartDay = getFeedbackWindowStartDay();
+
+            int windowStartDay = FeedbackWindow.getWindowStartDay(
+                    currentPeriod, configuredStartDay);
+
+            int windowEndDay = FeedbackWindow.getWindowEndDay(
+                    currentPeriod);
+
+            // Backend menolak pengiriman di luar jendela feedback.
+            if (!FeedbackWindow.isWithinWindow(
+                    today, configuredStartDay)) {
+
+                session.setAttribute(
+                        "flashFeedbackError",
+                        "Feedback hanya dibuka pada minggu terakhir bulan (tgl "
+                                + windowStartDay + "-" + windowEndDay + ")."
+                );
+
+                response.sendRedirect(resultURL);
+                return;
+            }
+
+            // Batasi satu feedback per siswa setiap bulan.
+            if (feedbackDAO.hasFeedbackThisMonth(
+                    user.getId(), periodMonth)) {
+
+                session.setAttribute(
+                        "flashFeedbackError",
+                        "Feedback bulan ini sudah kamu kirim."
+                );
+
+                response.sendRedirect(resultURL);
+                return;
+            }
+
+            // Pertahankan pemeriksaan feedback pada attempt yang sama.
             if (feedbackDAO.findByAttemptId(attemptId)) {
                 session.setAttribute(
                         "flashFeedbackError",
@@ -149,12 +210,13 @@ public class FeedbackServlet extends HttpServlet {
                 return;
             }
 
-            // Simpan feedback
+            // Simpan feedback beserta periode bulanan.
             boolean saved = feedbackDAO.createFeedback(
                     attemptId,
                     user.getId(),
                     rating,
-                    feedbackText
+                    feedbackText,
+                    periodMonth
             );
 
             if (saved) {
@@ -174,15 +236,47 @@ public class FeedbackServlet extends HttpServlet {
             getServletContext().log(
                     "Gagal menyimpan student feedback", e);
 
-            // SQLState 23 menunjukkan pelanggaran constraint,
-            // termasuk unique attempt_id jika terjadi pengiriman bersamaan.
-            if (e.getSQLState() != null &&
-                    e.getSQLState().startsWith("23")) {
+            // Periksa apakah constraint gagal karena feedback bulanan
+            // atau attempt yang sama sudah tersimpan.
+            if (e.getSQLState() != null
+                    && e.getSQLState().startsWith("23")) {
 
-                session.setAttribute(
-                        "flashFeedbackError",
-                        "Feedback untuk ujian ini sudah pernah dikirim."
-                );
+                try {
+                    LocalDate today = FeedbackWindow.today();
+                    String periodMonth = YearMonth.from(today).toString();
+
+                    if (feedbackDAO.hasFeedbackThisMonth(
+                            user.getId(), periodMonth)) {
+
+                        session.setAttribute(
+                                "flashFeedbackError",
+                                "Feedback bulan ini sudah kamu kirim."
+                        );
+
+                    } else if (feedbackDAO.findByAttemptId(attemptId)) {
+
+                        session.setAttribute(
+                                "flashFeedbackError",
+                                "Kamu sudah mengirim feedback untuk ujian ini."
+                        );
+
+                    } else {
+                        session.setAttribute(
+                                "flashFeedbackError",
+                                "Feedback gagal disimpan karena data tidak memenuhi ketentuan."
+                        );
+                    }
+
+                } catch (SQLException checkException) {
+                    getServletContext().log(
+                            "Gagal memeriksa duplikasi feedback",
+                            checkException);
+
+                    session.setAttribute(
+                            "flashFeedbackError",
+                            "Terjadi kesalahan saat menyimpan feedback."
+                    );
+                }
 
             } else {
                 session.setAttribute(
