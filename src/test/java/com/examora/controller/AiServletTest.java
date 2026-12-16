@@ -180,6 +180,49 @@ class AiServletTest {
         assertTrue(buffer.toString().contains("\"total\":3"), buffer.toString());
     }
 
+    @Test
+    void negativeFeedbackRequiresAdminAndFallsBackToSummaryService() throws Exception {
+        AiServiceClient ai = mock(AiServiceClient.class);
+        when(ai.negativeFeedback(5, 0)).thenThrow(new IOException("not ready"));
+
+        SentimentSummaryService summaryService = mock(SentimentSummaryService.class);
+        JsonObject fallback = new JsonObject();
+        fallback.addProperty("available", true);
+        fallback.addProperty("total", 1);
+        fallback.add("items", new com.google.gson.JsonArray());
+        when(summaryService.getNegativeFeedback(1, 5, 0)).thenReturn(fallback);
+
+        AiServlet servlet = new AiServlet(ai, summaryService);
+        HttpServletRequest reqAdmin = mock(HttpServletRequest.class);
+        HttpServletResponse resAdmin = mock(HttpServletResponse.class);
+        HttpSession adminSess = mock(HttpSession.class);
+        User admin = new User();
+        admin.setId(1);
+        admin.setRole("admin");
+
+        when(reqAdmin.getSession()).thenReturn(adminSess);
+        when(adminSess.getAttribute("user")).thenReturn(admin);
+        when(reqAdmin.getParameter("action")).thenReturn("negativeFeedback");
+        StringWriter adminBuf = new StringWriter();
+        when(resAdmin.getWriter()).thenReturn(new PrintWriter(adminBuf));
+        servlet.doGet(reqAdmin, resAdmin);
+        assertTrue(adminBuf.toString().contains("\"total\":1"), adminBuf.toString());
+
+        HttpServletRequest reqStudent = mock(HttpServletRequest.class);
+        HttpServletResponse resStudent = mock(HttpServletResponse.class);
+        HttpSession studentSess = mock(HttpSession.class);
+        User student = new User();
+        student.setId(9);
+        student.setRole("peserta");
+        when(reqStudent.getSession()).thenReturn(studentSess);
+        when(studentSess.getAttribute("user")).thenReturn(student);
+        when(reqStudent.getParameter("action")).thenReturn("negativeFeedback");
+        StringWriter stuBuf = new StringWriter();
+        when(resStudent.getWriter()).thenReturn(new PrintWriter(stuBuf));
+        servlet.doGet(reqStudent, resStudent);
+        verify(resStudent).setStatus(HttpServletResponse.SC_FORBIDDEN);
+    }
+
     private String runChat(AiServiceClient ai, String message) throws Exception {
         AiServlet servlet = new AiServlet(ai);
 

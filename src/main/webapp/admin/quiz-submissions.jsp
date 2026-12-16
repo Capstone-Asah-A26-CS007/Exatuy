@@ -39,10 +39,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Submission Quiz - <%= ValidationUtil.sanitizeHtml(quiz.getTitle()) %></title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link href="../assets/css/style.css" rel="stylesheet">
 <link href="../assets/css/handdrawn.css" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg?v=5">
 </head>
 <body>
     <%@ include file="sidebar.jsp" %>
@@ -120,7 +121,7 @@
                     </div>
                 </div>
                 <div class="col">
-                    <div class="card bg-purple text-white" style="background-color: #6f42c1 !important;">
+                    <div class="card bg-info text-white">
                         <div class="card-body">
                             <h6 class="card-title mb-0"><i class="bi bi-arrow-repeat me-1"></i>Retake</h6>
                             <h2 class="mb-0"><%= retakeCount %></h2>
@@ -162,7 +163,7 @@
                                     <td>
                                         <%= ValidationUtil.sanitizeHtml(sub.getUserName() != null ? sub.getUserName() : "-") %>
                                         <% if (sub.getIsRetake() != null && sub.getIsRetake()) { %>
-                                        <span class="badge bg-purple ms-1" style="background-color: #6f42c1 !important;"><i class="bi bi-arrow-repeat"></i> Retake</span>
+                                        <span class="badge bg-info ms-1"><i class="bi bi-arrow-repeat"></i> Retake</span>
                                         <% } %>
                                     </td>
                                     <td><%= ValidationUtil.sanitizeHtml(sub.getUserEmail() != null ? sub.getUserEmail() : "-") %></td>
@@ -219,7 +220,7 @@
                                     <td>
                                         <%= ValidationUtil.sanitizeHtml(sub.getUserName() != null ? sub.getUserName() : "-") %>
                                         <% if (sub.getIsRetake() != null && sub.getIsRetake()) { %>
-                                        <span class="badge bg-purple ms-1" style="background-color: #6f42c1 !important;"><i class="bi bi-arrow-repeat"></i> Retake</span>
+                                        <span class="badge bg-info ms-1"><i class="bi bi-arrow-repeat"></i> Retake</span>
                                         <% } %>
                                     </td>
                                     <td><%= ValidationUtil.sanitizeHtml(sub.getUserEmail() != null ? sub.getUserEmail() : "-") %></td>
@@ -282,7 +283,7 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         function confirmResetAll() {
             return confirm('Apakah Anda yakin ingin mereset SEMUA submission timeout? Peserta akan dapat mengerjakan quiz kembali.');

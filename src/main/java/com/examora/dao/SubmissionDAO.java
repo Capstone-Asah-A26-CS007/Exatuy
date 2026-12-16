@@ -236,6 +236,11 @@ public class SubmissionDAO {
             stmt.setInt(1, submissionId);
 
             try (ResultSet rs = stmt.executeQuery()) {
+                ResultSetMetaData meta = rs.getMetaData();
+                boolean hasQuestionType = hasColumn(meta, "question_type");
+                boolean hasAiScore = hasColumn(meta, "ai_score");
+                boolean hasAiReason = hasColumn(meta, "ai_reason");
+                boolean hasNeedsReview = hasColumn(meta, "needs_review");
                 while (rs.next()) {
                     Answer answer = new Answer();
                     answer.setId(rs.getInt("id"));
@@ -251,6 +256,24 @@ public class SubmissionDAO {
                     answer.setOptionC(rs.getString("option_c"));
                     answer.setOptionD(rs.getString("option_d"));
                     answer.setExplanation(rs.getString("explanation"));
+                    if (hasQuestionType) {
+                        answer.setQuestionType(rs.getString("question_type"));
+                    }
+                    if (hasAiScore) {
+                        Object rawScore = rs.getObject("ai_score");
+                        if (rawScore instanceof Number) {
+                            answer.setAiScore(((Number) rawScore).doubleValue());
+                        }
+                    }
+                    if (hasAiReason) {
+                        answer.setAiReason(rs.getString("ai_reason"));
+                    }
+                    if (hasNeedsReview) {
+                        Object rawReview = rs.getObject("needs_review");
+                        if (rawReview != null) {
+                            answer.setNeedsReview(rs.getBoolean("needs_review"));
+                        }
+                    }
 
                     Timestamp answeredAt = rs.getTimestamp("answered_at");
                     if (answeredAt != null) {
@@ -684,7 +707,27 @@ public class SubmissionDAO {
             submission.setLastActivityAt(lastActivityAt.toLocalDateTime());
         }
 
+        ResultSetMetaData meta = rs.getMetaData();
+        if (hasColumn(meta, "ai_graded") && rs.getObject("ai_graded") != null) {
+            submission.setAiGraded(rs.getBoolean("ai_graded"));
+        }
+        if (hasColumn(meta, "needs_review") && rs.getObject("needs_review") != null) {
+            submission.setNeedsReview(rs.getBoolean("needs_review"));
+        }
+
         return submission;
+    }
+
+    // Check active ResultSet columns so queries keep working before optional AI migrations run.
+    private static boolean hasColumn(ResultSetMetaData meta, String name) throws SQLException {
+        if (meta == null) return false;
+        int cols = meta.getColumnCount();
+        for (int i = 1; i <= cols; i++) {
+            if (name.equalsIgnoreCase(meta.getColumnLabel(i)) || name.equalsIgnoreCase(meta.getColumnName(i))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

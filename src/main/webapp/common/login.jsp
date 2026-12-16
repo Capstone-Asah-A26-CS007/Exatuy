@@ -25,12 +25,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Architects+Daughter&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
     <link href="../assets/css/style.css" rel="stylesheet">
-    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg?v=4">
+    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg?v=5">
     <style>
         .brand-logo {
             font-size: 2rem;
             font-weight: 800;
-            color: var(--hd-blue, #3d7ebd);
+            color: var(--hd-blue, #2c6ba8);
         }
         .auth-card {
             border: none;
@@ -38,8 +38,8 @@
             overflow: hidden;
         }
         .auth-header {
-            background: linear-gradient(135deg, #4A90D9 0%, #7BC67E 100%);
-            color: white;
+            background: linear-gradient(135deg, #2c6ba8 0%, #256c85 100%);
+            color: #fffef9;
             padding: 2rem;
             text-align: center;
         }
@@ -52,14 +52,14 @@
             padding: 2rem;
         }
         .btn-brand {
-            background: linear-gradient(135deg, #4A90D9 0%, #357ABD 100%);
+            background: linear-gradient(135deg, #2c6ba8 0%, #1f5488 100%);
             border: none;
             border-radius: 12px;
             padding: 0.75rem;
             font-weight: 700;
         }
         .btn-brand:hover {
-            background: linear-gradient(135deg, #357ABD 0%, #4A90D9 100%);
+            background: linear-gradient(135deg, #1f5488 0%, #2c6ba8 100%);
             transform: translateY(-1px);
         }
     </style>
@@ -71,7 +71,10 @@
             <div class="col-md-5">
                 <div class="card shadow-lg auth-card">
                     <div class="auth-header">
-                        <h1><i class="bi bi-mortarboard-fill me-2"></i>Exatuy</h1>
+                        <h1 class="d-inline-flex align-items-center justify-content-center gap-2">
+                            <img src="../assets/img/logo-icon.svg?v=5" alt="Exatuy" style="width: 34px; height: 34px;">
+                            <span>Exatuy</span>
+                        </h1>
                         <p class="mb-0 opacity-75">Platform Latihan &amp; Ujian Online</p>
                     </div>
                     <div class="auth-body">
@@ -140,7 +143,7 @@
                     </div>
                 </div>
                 <div class="text-center mt-3">
-                    <a href="../index.jsp" class="text-muted text-decoration-none">
+                    <a href="../index.jsp" class="auth-back-link text-white text-decoration-none fw-semibold">
                         <i class="bi bi-house-heart me-1"></i>Kembali ke Beranda
                     </a>
                 </div>

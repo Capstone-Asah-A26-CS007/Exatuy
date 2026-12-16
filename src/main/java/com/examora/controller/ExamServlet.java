@@ -17,6 +17,9 @@ import com.examora.model.Submission;
 import com.examora.model.User;
 import com.examora.model.InformationBoard;
 import com.examora.model.CustomPage;
+import com.examora.model.UserAchievement;
+import com.examora.service.AchievementService;
+import com.examora.service.CertificateService;
 import com.examora.service.QuizService;
 import com.examora.service.SubmissionService;
 import com.examora.service.UserService;
@@ -60,6 +63,8 @@ public class ExamServlet extends HttpServlet {
     private QuizExemptionDAO quizExemptionDAO;
     private RetakeCodeDAO retakeCodeDAO;
     private QuotaService quotaService;
+    private AchievementService achievementService;
+    private CertificateService certificateService;
 
     /** Toleransi latensi jaringan (detik) untuk jawaban/submit yang tiba setelah waktu habis */
     static final int SUBMIT_GRACE_SECONDS = 5;
@@ -91,6 +96,8 @@ public class ExamServlet extends HttpServlet {
         quizExemptionDAO = new QuizExemptionDAO();
         retakeCodeDAO = new RetakeCodeDAO();
         quotaService = new QuotaService();
+        achievementService = new AchievementService();
+        certificateService = new CertificateService();
     }
 
     @Override
@@ -388,12 +395,46 @@ public class ExamServlet extends HttpServlet {
             System.err.println("Error fetching custom pages: " + e.getMessage());
         }
 
+        // Load recent achievement badges and certificate eligibility safely.
+        List<UserAchievement> recentAchievements = new ArrayList<>();
+        int achievementCount = 0;
+        int achievementPoints = 0;
+        try {
+            AchievementService achSvc = achievementService != null ? achievementService : new AchievementService();
+            List<UserAchievement> earned = achSvc.getUserAchievements(user.getId());
+            if (earned != null) {
+                achievementCount = earned.size();
+                recentAchievements = earned.size() > 5 ? new ArrayList<>(earned.subList(0, 5)) : earned;
+            }
+            achievementPoints = achSvc.getUserTotalPoints(user.getId());
+        } catch (Exception e) {
+            System.err.println("Error fetching user achievements: " + e.getMessage());
+        }
+
+        boolean certificateEligible = false;
+        List<String> eligibleSubjects = new ArrayList<>();
+        CertificateService.CertificateEligibility certificateEligibility = null;
+        try {
+            CertificateService certSvc = certificateService != null ? certificateService : new CertificateService();
+            certificateEligibility = certSvc.evaluateEligibility(user, null);
+            certificateEligible = certificateEligibility.isEligible();
+            eligibleSubjects = certificateEligibility.getEligibleSubjects();
+        } catch (Exception e) {
+            System.err.println("Error evaluating certificate eligibility: " + e.getMessage());
+        }
+
         request.setAttribute("quizzes", quizzes);
         request.setAttribute("expiredQuizzes", expiredQuizzes);
         request.setAttribute("userSubmissions", userSubmissions);
         request.setAttribute("recentSubmissions", recentSubmissions);
         request.setAttribute("informationBoards", informationBoards);
         request.setAttribute("customPages", customPages);
+        request.setAttribute("recentAchievements", recentAchievements);
+        request.setAttribute("achievementCount", achievementCount);
+        request.setAttribute("achievementPoints", achievementPoints);
+        request.setAttribute("certificateEligible", certificateEligible);
+        request.setAttribute("eligibleSubjects", eligibleSubjects);
+        request.setAttribute("certificateEligibility", certificateEligibility);
         request.getRequestDispatcher("/user/dashboard.jsp").forward(request, response);
     }
 
@@ -1061,7 +1102,20 @@ public class ExamServlet extends HttpServlet {
 
         List<Submission> submissions = submissionService.getUserSubmissions(user.getId());
 
+        boolean certificateEligible = false;
+        List<String> eligibleSubjects = new ArrayList<>();
+        try {
+            CertificateService certSvc = certificateService != null ? certificateService : new CertificateService();
+            CertificateService.CertificateEligibility elig = certSvc.evaluateEligibility(user, null);
+            certificateEligible = elig.isEligible();
+            eligibleSubjects = elig.getEligibleSubjects();
+        } catch (Exception e) {
+            System.err.println("Error evaluating history certificate eligibility: " + e.getMessage());
+        }
+
         request.setAttribute("submissions", submissions);
+        request.setAttribute("certificateEligible", certificateEligible);
+        request.setAttribute("eligibleSubjects", eligibleSubjects);
         request.getRequestDispatcher("/user/exam-history.jsp").forward(request, response);
     }
 

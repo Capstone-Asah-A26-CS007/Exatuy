@@ -207,5 +207,124 @@
         return { reload: loadSummary };
     }
 
-    global.ExatuySentimentCard = { init: initSentimentCard };
+    /**
+     * Render negative student reviews that require follow-up with safe DOM updates.
+     */
+    function initNegativeFeedbackCard(opts) {
+        var container = document.getElementById(opts.containerId);
+        if (!container) return;
+
+        var refreshBtn = opts.refreshBtnId ? document.getElementById(opts.refreshBtnId) : null;
+        var limit = Math.max(1, Number(opts.limit || 5));
+        var currentOffset = 0;
+
+        async function loadNegative(offsetVal) {
+            currentOffset = Math.max(0, Number(offsetVal || 0));
+            container.innerHTML = '';
+            var loading = el('div', 'text-center py-4 text-muted');
+            var spinner = el('div', 'spinner-border spinner-border-sm text-danger me-2');
+            spinner.setAttribute('role', 'status');
+            loading.appendChild(spinner);
+            loading.appendChild(document.createTextNode('Memuat ulasan negatif untuk ditindaklanjuti...'));
+            container.appendChild(loading);
+
+            try {
+                var url = opts.baseUrl + '?action=negativeFeedback&limit=' + limit + '&offset=' + currentOffset;
+                var res = await fetch(url, {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' }
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                var data = await res.json();
+                renderNegative(data);
+            } catch (err) {
+                container.innerHTML = '';
+                var alert = el('div', 'alert alert-warning mb-0 small text-break');
+                alert.textContent = 'Daftar tindak lanjut ulasan negatif belum dapat dimuat saat ini.';
+                container.appendChild(alert);
+            }
+        }
+
+        function renderNegative(data) {
+            container.innerHTML = '';
+            var items = Array.isArray(data.items) ? data.items : [];
+            var total = Number(data.total || items.length || 0);
+
+            if (!items.length) {
+                var empty = el('div', 'text-center py-3 px-2 bg-light rounded');
+                empty.appendChild(el('i', 'bi bi-check-circle fs-2 text-success d-block mb-2'));
+                empty.appendChild(el('p', 'mb-1 fw-semibold', 'Tidak ada ulasan negatif yang perlu ditindaklanjuti.'));
+                empty.appendChild(el('small', 'text-muted', data.message || 'Semua ulasan terbaru dalam kondisi baik.'));
+                container.appendChild(empty);
+                return;
+            }
+
+            var wrap = el('div', 'table-responsive');
+            var table = el('table', 'table table-hover align-middle mb-2');
+            var thead = document.createElement('thead');
+            var hr = document.createElement('tr');
+            ['Siswa', 'Rating', 'Keluhan / Ulasan', 'Tanggal', 'Status'].forEach(function (label) {
+                hr.appendChild(el('th', null, label));
+            });
+            thead.appendChild(hr);
+            table.appendChild(thead);
+
+            var tbody = document.createElement('tbody');
+            items.forEach(function (item) {
+                var tr = document.createElement('tr');
+                tr.appendChild(el('td', 'fw-semibold small', item.author || item.studentName || 'Siswa'));
+                var tdStar = el('td', 'text-warning small text-nowrap', renderStars(item.rating));
+                tr.appendChild(tdStar);
+                tr.appendChild(el('td', 'small text-break', item.text || item.feedbackText || '-'));
+                var dateVal = item.createdAt || item.created_at || '-';
+                if (typeof dateVal === 'string' && dateVal.length > 16) dateVal = dateVal.slice(0, 16);
+                tr.appendChild(el('td', 'small text-muted text-nowrap', dateVal));
+                var tdStatus = document.createElement('td');
+                tdStatus.appendChild(el('span', 'badge bg-danger', 'Perlu Ditindaklanjuti'));
+                tr.appendChild(tdStatus);
+                tbody.appendChild(tr);
+            });
+            table.appendChild(tbody);
+            wrap.appendChild(table);
+            container.appendChild(wrap);
+
+            // Render pagination bar when multiple pages exist.
+            var pager = el('div', 'd-flex justify-content-between align-items-center pt-1');
+            var countInfo = el('small', 'text-muted',
+                'Menampilkan ' + (currentOffset + 1) + '–' + (currentOffset + items.length) + ' dari ' + total + ' ulasan negatif');
+            pager.appendChild(countInfo);
+
+            if (currentOffset > 0 || data.hasMore) {
+                var btnGroup = el('div', 'btn-group btn-group-sm');
+                var prevBtn = el('button', 'btn btn-outline-secondary', 'Sebelumnya');
+                prevBtn.type = 'button';
+                prevBtn.disabled = currentOffset <= 0;
+                prevBtn.addEventListener('click', function () {
+                    loadNegative(Math.max(0, currentOffset - limit));
+                });
+                var nextBtn = el('button', 'btn btn-outline-primary', 'Berikutnya');
+                nextBtn.type = 'button';
+                nextBtn.disabled = !data.hasMore;
+                nextBtn.addEventListener('click', function () {
+                    loadNegative(currentOffset + limit);
+                });
+                btnGroup.appendChild(prevBtn);
+                btnGroup.appendChild(nextBtn);
+                pager.appendChild(btnGroup);
+            }
+            container.appendChild(pager);
+        }
+
+        if (refreshBtn) {
+            refreshBtn.addEventListener('click', function () { loadNegative(currentOffset); });
+        }
+
+        loadNegative(0);
+        return { reload: function () { loadNegative(currentOffset); } };
+    }
+
+    global.ExatuySentimentCard = {
+        init: initSentimentCard,
+        initNegativeFeedbackCard: initNegativeFeedbackCard
+    };
 })(window);

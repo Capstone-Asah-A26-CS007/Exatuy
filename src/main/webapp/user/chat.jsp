@@ -42,10 +42,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Chat dengan Admin - Exatuy</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link href="../assets/css/style.css" rel="stylesheet">
-    <link rel="icon" type="image/svg+xml" type="image/svg+xml" href="../assets/img/favicon.svg?v=3">
+    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg?v=5">
     <style>
         .chat-container {
             height: calc(100vh - 250px);
@@ -89,7 +89,7 @@
             border-radius: 0 0 0.5rem 0.5rem;
         }
         .chat-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #2c6ba8 0%, #1f5488 100%);
             color: white;
             padding: 1rem 1.5rem;
             border-radius: 0.5rem 0.5rem 0 0;
@@ -113,7 +113,7 @@
             margin-bottom: 0.25rem;
         }
         .message-admin .message-sender {
-            color: #667eea;
+            color: #2c6ba8;
         }
     </style>
 <link href="../assets/css/handdrawn.css" rel="stylesheet">
@@ -256,7 +256,7 @@
         </div>
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         // Scroll to bottom of chat
         function scrollToBottom() {

@@ -113,4 +113,53 @@ class SentimentSummaryServiceTest {
         assertEquals(0, out.get("total").getAsInt());
         assertEquals("waiting_student_feedbacks", out.get("source").getAsString());
     }
+
+    @Test
+    void returnsDeduplicatedPaginatedNegativeFeedback() throws Exception {
+        AiServiceClient ai = mock(AiServiceClient.class);
+        TestimonialDAO testimonialDAO = mock(TestimonialDAO.class);
+
+        SentimentSummaryService.FeedbackItem neg1 = new SentimentSummaryService.FeedbackItem();
+        neg1.rating = 2;
+        neg1.author = "Budi";
+        neg1.text = "Audio mentor putus-putus.";
+        neg1.sentimentLabel = "negatif";
+        neg1.createdAt = "2026-12-15 10:00:00";
+
+        SentimentSummaryService.FeedbackItem dup = new SentimentSummaryService.FeedbackItem();
+        dup.rating = 2;
+        dup.author = "Budi";
+        dup.text = "Audio  mentor   putus-putus.";
+        dup.sentimentLabel = "negatif";
+        dup.createdAt = "2026-12-15 09:00:00";
+
+        SentimentSummaryService.FeedbackItem neg2 = new SentimentSummaryService.FeedbackItem();
+        neg2.rating = 1;
+        neg2.author = "Sari";
+        neg2.text = "Soal kurang jelas.";
+        neg2.sentimentLabel = "negatif";
+        neg2.createdAt = "2026-12-14 08:00:00";
+
+        SentimentSummaryService.FeedbackItem pos = new SentimentSummaryService.FeedbackItem();
+        pos.rating = 5;
+        pos.author = "Ani";
+        pos.text = "Materi bagus.";
+        pos.sentimentLabel = "positif";
+
+        SentimentSummaryService.FeedbackBatch batch = new SentimentSummaryService.FeedbackBatch();
+        batch.tableExists = true;
+        batch.items = List.of(neg1, dup, neg2, pos);
+
+        SentimentSummaryService service = new SentimentSummaryService(ai, testimonialDAO, () -> batch);
+        JsonObject page1 = service.getNegativeFeedback(1, 1, 0);
+
+        assertEquals(2, page1.get("total").getAsInt());
+        assertTrue(page1.get("hasMore").getAsBoolean());
+        assertEquals(1, page1.getAsJsonArray("items").size());
+        assertEquals("Budi", page1.getAsJsonArray("items").get(0).getAsJsonObject().get("author").getAsString());
+
+        JsonObject page2 = service.getNegativeFeedback(1, 1, 1);
+        assertFalse(page2.get("hasMore").getAsBoolean());
+        assertEquals("Sari", page2.getAsJsonArray("items").get(0).getAsJsonObject().get("author").getAsString());
+    }
 }

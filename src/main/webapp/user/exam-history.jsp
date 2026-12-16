@@ -16,6 +16,10 @@
     }
     List<Submission> submissions = (List<Submission>) request.getAttribute("submissions");
     String error = (String) request.getAttribute("error");
+    boolean certificateEligible = Boolean.TRUE.equals(request.getAttribute("certificateEligible"));
+    @SuppressWarnings("unchecked")
+    List<String> eligibleSubjects = (List<String>) request.getAttribute("eligibleSubjects");
+    if (eligibleSubjects == null) eligibleSubjects = java.util.Collections.emptyList();
     String gdriveLink = currentUser.getGdriveLink() != null ? currentUser.getGdriveLink().trim() : "";
     boolean hasSafeGdriveLink = gdriveLink.startsWith("https://drive.google.com/") || gdriveLink.startsWith("https://docs.google.com/");
 
@@ -44,10 +48,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Riwayat Ujian - Exatuy</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link href="../assets/css/style.css" rel="stylesheet">
-    <link rel="icon" type="image/svg+xml" type="image/svg+xml" href="../assets/img/favicon.svg?v=3">
+    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg?v=5">
 <link href="../assets/css/handdrawn.css" rel="stylesheet">
 </head>
 <body>
@@ -56,7 +60,22 @@
 
     <!-- Main Content -->
     <div class="container py-4">
-        <h2 class="mb-4"><i class="bi bi-clock-history me-2"></i>Riwayat Ujian</h2>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 page-header">
+            <h1 class="h2 mb-0"><i class="bi bi-clock-history me-2"></i>Riwayat Ujian</h1>
+            <% if (certificateEligible) { %>
+            <a href="../CertificateServlet" class="btn btn-success">
+                <i class="bi bi-patch-check me-2"></i>Unduh Sertifikat
+            </a>
+            <% } else if (!eligibleSubjects.isEmpty()) { %>
+            <div class="d-flex flex-wrap gap-2">
+                <% for (String subj : eligibleSubjects) { %>
+                <a href="../CertificateServlet?subject=<%= java.net.URLEncoder.encode(subj, "UTF-8") %>" class="btn btn-success btn-sm">
+                    <i class="bi bi-patch-check me-1"></i>Unduh Sertifikat (<%= ValidationUtil.sanitizeHtml(subj) %>)
+                </a>
+                <% } %>
+            </div>
+            <% } %>
+        </div>
 
         <% if (error != null) { %>
         <div class="alert alert-danger alert-dismissible fade show">
@@ -180,7 +199,7 @@
         </div>
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
     <!-- Google Drive Modal -->
     <% if (hasSafeGdriveLink) { %>

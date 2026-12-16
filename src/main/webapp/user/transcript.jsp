@@ -177,20 +177,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Transkrip Nilai - Exatuy</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link href="../assets/css/style.css" rel="stylesheet">
-    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg?v=3">
+    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg?v=5">
     <style>
         :root {
-            --ex-primary: #4361ee;
-            --ex-primary-dark: #3651d4;
-            --ex-secondary: #3f37c9;
-            --ex-success: #06d6a0;
-            --ex-warning: #ffd166;
-            --ex-danger: #ef476f;
+            --ex-primary: #2c6ba8;
+            --ex-primary-dark: #1f5488;
+            --ex-secondary: #256c85;
+            --ex-success: #1b6b3a;
+            --ex-warning: #e8a33d;
+            --ex-danger: #b91c1c;
             --ex-ink: #1f2937;
-            --ex-muted: #6b7280;
+            --ex-muted: #4a5568;
             --ex-line: #e5e7eb;
         }
         body { background: #f3f4f6; }
@@ -237,10 +237,10 @@
         .doc-seal {
             width: 64px; height: 64px; margin: 0 auto .5rem;
             border-radius: 50%;
-            background: linear-gradient(135deg, var(--ex-primary), var(--ex-secondary));
+            background-color: var(--ex-primary);
             display: flex; align-items: center; justify-content: center;
-            color: #fff; font-size: 1.6rem;
-            box-shadow: 0 6px 16px rgba(67,97,238,.35);
+            color: #fffef9; font-size: 1.6rem;
+            box-shadow: 0 6px 16px rgba(44,107,168,.28);
         }
         .doc-divider {
             border: none; border-top: 2px solid var(--ex-ink);
@@ -331,8 +331,8 @@
         .grades-table td.kode   { font-family: 'SFMono-Regular', Menlo, Consolas, monospace; font-size: .78rem; color: var(--ex-muted); white-space: nowrap; }
         .grades-table td.quiz   { font-weight: 600; color: var(--ex-ink); }
         .grades-table td.nilai  { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 1rem; }
-        .grades-table td.nilai.good { color: #079e78; }
-        .grades-table td.nilai.mid  { color: #b8860b; }
+        .grades-table td.nilai.good { color: #1b6b3a; }
+        .grades-table td.nilai.mid  { color: #92400e; }
         .grades-table td.nilai.bad  { color: var(--ex-danger); }
         .grades-table td.tgl    { color: var(--ex-muted); font-size: .8rem; white-space: nowrap; }
         .grades-table tr.untaken td { color: #b0b6bf; }
@@ -345,19 +345,19 @@
             font-weight: 800; font-size: .85rem; color: #fff;
             box-shadow: 0 2px 5px rgba(0,0,0,.12);
         }
-        .grade-a { background: linear-gradient(135deg, #06d6a0, #079e78); }
-        .grade-b { background: linear-gradient(135deg, #4361ee, #3651d4); }
-        .grade-c { background: linear-gradient(135deg, #ffd166, #f4a623); color: #5a3d00; }
-        .grade-d { background: linear-gradient(135deg, #fb923c, #ea580c); }
-        .grade-e { background: linear-gradient(135deg, #ef476f, #b53a5b); }
-        .grade-none { background: #e5e7eb; color: #9ca3af; }
+        .grade-a { background-color: #1b6b3a; }
+        .grade-b { background-color: #2c6ba8; }
+        .grade-c { background-color: #e8a33d; color: #2b2b2b; }
+        .grade-d { background-color: #b45309; }
+        .grade-e { background-color: #b91c1c; }
+        .grade-none { background-color: #e5e7eb; color: #4a5568; }
 
         /* Status chip in table */
         .chip { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .55rem; border-radius: 1rem; font-size: .7rem; font-weight: 600; }
-        .chip-done    { background: rgba(6,214,160,.14); color: #04a57f; }
-        .chip-timeout { background: rgba(239,71,111,.12); color: #b53a5b; }
-        .chip-pending { background: rgba(108,117,125,.14); color: #6c757d; }
-        .chip-progress{ background: rgba(67,97,238,.10); color: var(--ex-primary-dark); }
+        .chip-done    { background: #dcfce7; color: #166534; }
+        .chip-timeout { background: #fee2e2; color: #991b1b; }
+        .chip-pending { background: #f3f4f6; color: #4a5568; }
+        .chip-progress{ background: #dbeafe; color: #1e40af; }
         .grades-table td.untaken { color: #9aa3b2; font-style: italic; }
 
         /* GPA / summary strip */
@@ -604,6 +604,6 @@
 
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

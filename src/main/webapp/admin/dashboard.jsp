@@ -36,10 +36,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard Admin - Exatuy</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link href="../assets/css/style.css" rel="stylesheet">
-    <link rel="icon" type="image/svg+xml" type="image/svg+xml" href="../assets/img/favicon.svg?v=3">
+    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg?v=5">
 <link href="../assets/css/handdrawn.css" rel="stylesheet">
 </head>
 <body>
@@ -118,7 +118,7 @@
                 </div>
             </div>
             <div class="col-lg-3 col-md-6">
-                <div class="card stat-card bg-warning text-white h-100">
+                <div class="card stat-card bg-warning text-dark h-100">
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
@@ -291,9 +291,38 @@
                 </div>
             </div>
         </div>
+
+        <!-- Follow-up Card: Negative Feedback Needing Action -->
+        <div class="row g-4 mt-1">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <h5 class="mb-0">
+                            <i class="bi bi-exclamation-diamond me-2 text-danger"></i>Perlu Ditindaklanjuti
+                        </h5>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="dashNegFeedbackRefresh" title="Muat ulang daftar tindak lanjut">
+                                <i class="bi bi-arrow-clockwise"></i>
+                            </button>
+                            <a href="../AdminServlet?action=aiAnalytics" class="btn btn-sm btn-outline-primary">
+                                Detail Analitik
+                            </a>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="dashNegativeFeedbackBody">
+                            <div class="text-center py-4 text-muted">
+                                <div class="spinner-border spinner-border-sm text-danger me-2" role="status"></div>
+                                Memuat daftar ulasan negatif...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="../assets/js/ai-sentiment-card.js"></script>
     <script>
         (function () {
@@ -305,6 +334,13 @@
                 testFormId: 'dashSentimentTestForm',
                 testInputId: 'dashSentimentTestInput',
                 testResultId: 'dashSentimentTestResult'
+            });
+
+            ExatuySentimentCard.initNegativeFeedbackCard({
+                baseUrl: '../AiServlet',
+                containerId: 'dashNegativeFeedbackBody',
+                refreshBtnId: 'dashNegFeedbackRefresh',
+                limit: 5
             });
 
             var dsContainer = document.getElementById('dashDsSummary');

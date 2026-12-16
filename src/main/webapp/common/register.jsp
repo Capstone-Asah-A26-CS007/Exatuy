@@ -18,13 +18,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Daftar - Exatuy</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Architects+Daughter&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
     <link href="../assets/css/style.css" rel="stylesheet">
-    <link rel="icon" type="image/svg+xml" type="image/svg+xml" href="../assets/img/favicon.svg?v=3">
+    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg?v=5">
 <link href="../assets/css/handdrawn.css" rel="stylesheet">
 </head>
 <body class="auth-page">
@@ -34,8 +34,9 @@
                 <div class="card shadow-lg border-0">
                     <div class="card-body p-5">
                         <div class="text-center mb-4">
-                            <h2 class="fw-bold text-primary">
-                                <i class="bi bi-journal-check me-2"></i>Exatuy
+                            <h2 class="fw-bold text-primary d-inline-flex align-items-center gap-2">
+                                <img src="../assets/img/logo-icon.svg?v=5" alt="Exatuy" style="width: 32px; height: 32px;">
+                                <span>Exatuy</span>
                             </h2>
                             <p class="text-muted">Buat akun baru</p>
                         </div>
@@ -105,7 +106,7 @@
                     </div>
                 </div>
                 <div class="text-center mt-3">
-                    <a href="../index.jsp" class="text-muted">
+                    <a href="../index.jsp" class="auth-back-link text-white text-decoration-none fw-semibold">
                         <i class="bi bi-arrow-left me-1"></i>Kembali ke Beranda
                     </a>
                 </div>
@@ -113,7 +114,7 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         document.getElementById('registerForm').addEventListener('submit', function(e) {
             const password = document.getElementById('password').value;

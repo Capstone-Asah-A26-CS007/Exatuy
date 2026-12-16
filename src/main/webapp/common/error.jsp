@@ -20,18 +20,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Error - Exatuy</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="<%= request.getContextPath() %>/assets/img/favicon.svg?v=5">
+    <link href="<%= request.getContextPath() %>/assets/css/style.css" rel="stylesheet">
     <style>
         body {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #2c6ba8 0%, #1f5488 100%);
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
         }
         .error-container {
-            background: white;
+            background: #fffef9;
             border-radius: 1rem;
             padding: 2rem;
             box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
@@ -40,11 +42,11 @@
         }
         .error-icon {
             font-size: 4rem;
-            color: #667eea;
+            color: #2c6ba8;
             margin-bottom: 1rem;
         }
     </style>
-<link href="../assets/css/handdrawn.css" rel="stylesheet">
+<link href="<%= request.getContextPath() %>/assets/css/handdrawn.css" rel="stylesheet">
 </head>
 <body>
     <div class="error-container">
@@ -57,8 +59,8 @@
             Silakan coba lagi atau hubungi administrator jika masalah berlanjut.
         </p>
         <div class="d-flex gap-2 justify-content-center">
-            <a href="<%= request.getContextPath() %>/AdminServlet?action=dashboard" class="btn btn-primary">
-                <i class="bi bi-house me-2"></i>Dashboard
+            <a href="<%= request.getContextPath() %>/index.jsp" class="btn btn-primary">
+                <i class="bi bi-house me-2"></i>Beranda
             </a>
             <a href="javascript:history.back()" class="btn btn-outline-secondary">
                 <i class="bi bi-arrow-left me-2"></i>Kembali

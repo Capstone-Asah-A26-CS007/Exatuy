@@ -89,10 +89,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hasil Ujian - Exatuy</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link href="../assets/css/style.css" rel="stylesheet">
-    <link rel="icon" type="image/svg+xml" type="image/svg+xml" href="../assets/img/favicon.svg?v=3">
+    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg?v=5">
 <link href="../assets/css/handdrawn.css" rel="stylesheet">
 </head>
 <body>
@@ -115,6 +115,18 @@
                         <% if (submission.isTimeout()) { %>
                             <span class="badge bg-danger ms-2">
                                 <i class="bi bi-clock-history"></i> Timeout
+                            </span>
+                        <% } %>
+                        <% boolean anyEssayAi = submission.isAiGraded() || (answers != null && answers.stream().anyMatch(a -> a.getAiReason() != null && !a.getAiReason().isBlank())); %>
+                        <% boolean anyNeedsReview = submission.isNeedsReview() || (answers != null && answers.stream().anyMatch(Answer::isNeedsReview)); %>
+                        <% if (anyEssayAi) { %>
+                            <span class="badge bg-info ms-2">
+                                <i class="bi bi-stars me-1"></i>Ditinjau AI
+                            </span>
+                        <% } %>
+                        <% if (anyNeedsReview) { %>
+                            <span class="badge bg-warning text-dark ms-2">
+                                <i class="bi bi-hourglass-split me-1"></i>Perlu Review Pengajar
                             </span>
                         <% } %>
                     </h2>
@@ -255,13 +267,26 @@
                         boolean isCorrect = ans.getIsCorrect() != null && ans.getIsCorrect();
                         String userAnswer = ans.getSelectedAnswer();
                         boolean hasAnswer = userAnswer != null && !userAnswer.isEmpty();
+                        boolean isEssay = ans.isEssay();
+                        boolean hasAiReason = ans.getAiReason() != null && !ans.getAiReason().isBlank();
+                        boolean ansNeedsReview = ans.isNeedsReview();
                 %>
-                <div class="card mb-3 border-<%= isCorrect ? "success" : "danger" %>">
-                    <div class="card-header bg-<%= isCorrect ? "success" : "danger" %> text-white py-2">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <span><strong>Soal #<%= i + 1 %></strong></span>
+                <div class="card mb-3 border-<%= ansNeedsReview ? "warning" : (isCorrect ? "success" : "danger") %>">
+                    <div class="card-header bg-<%= ansNeedsReview ? "warning" : (isCorrect ? "success" : "danger") %> <%= ansNeedsReview ? "text-dark" : "text-white" %> py-2">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                             <span>
-                                <% if (isCorrect) { %>
+                                <strong>Soal #<%= i + 1 %></strong>
+                                <% if (isEssay || hasAiReason) { %>
+                                <span class="badge bg-info ms-2"><i class="bi bi-stars me-1"></i>Ditinjau AI</span>
+                                <% } %>
+                                <% if (ansNeedsReview) { %>
+                                <span class="badge bg-dark ms-1">Perlu Review</span>
+                                <% } %>
+                            </span>
+                            <span>
+                                <% if (ansNeedsReview) { %>
+                                <i class="bi bi-hourglass-split me-1"></i>Menunggu Review
+                                <% } else if (isCorrect) { %>
                                 <i class="bi bi-check-circle-fill me-1"></i>Benar
                                 <% } else { %>
                                 <i class="bi bi-x-circle-fill me-1"></i>Salah
@@ -280,13 +305,36 @@
                         <div class="row">
                             <div class="col-12">
                                 <p class="mb-1">
-                                    <strong>Jawaban Anda:</strong>
-                                    <span class="<%= isCorrect ? "text-success" : "text-danger" %>">
-                                        <%= ValidationUtil.sanitizeHtml(hasAnswer ? userAnswer + ". " + (ans.getSelectedAnswerText() != null ? ans.getSelectedAnswerText() : "") : "Tidak dijawab") %>
+                                    <strong><%= isEssay ? "Jawaban Esai Anda:" : "Jawaban Anda:" %></strong>
+                                    <%
+                                        String answerDisplay;
+                                        if (!hasAnswer) {
+                                            answerDisplay = "Tidak dijawab";
+                                        } else if (isEssay) {
+                                            answerDisplay = userAnswer;
+                                        } else {
+                                            String optText = ans.getSelectedAnswerText();
+                                            answerDisplay = optText != null ? userAnswer + ". " + optText : userAnswer;
+                                        }
+                                    %>
+                                    <span class="<%= ansNeedsReview ? "text-dark" : (isCorrect ? "text-success" : "text-danger") %>">
+                                        <%= ValidationUtil.sanitizeHtml(answerDisplay) %>
                                     </span>
+                                    <% if (ans.getAiScore() != null) { %>
+                                    <span class="badge bg-secondary ms-2">Skor AI: <%= String.format(java.util.Locale.US, "%.0f", ans.getAiScore()) %></span>
+                                    <% } %>
                                 </p>
                             </div>
                         </div>
+                        <%-- Show AI essay grading reason if available --%>
+                        <% if (hasAiReason) { %>
+                        <div class="mt-3 p-3 rounded border bg-primary bg-opacity-10">
+                            <p class="mb-0 text-dark">
+                                <i class="bi bi-stars text-primary me-2"></i>
+                                <strong>Alasan Penilaian AI:</strong> <%= ValidationUtil.sanitizeHtml(ans.getAiReason()) %>
+                            </p>
+                        </div>
+                        <% } %>
                         <%-- Show explanation/solution if available --%>
                         <% if (ans.getExplanation() != null && !ans.getExplanation().isEmpty()) { %>
                         <div class="mt-3 p-2 bg-light rounded">
@@ -340,7 +388,7 @@
         </div>
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
     <!-- Modal Pembahasan Kakak Tutor AI (FR-005 #1) -->
     <div class="modal fade" id="studentAiExplainModal" tabindex="-1" aria-hidden="true">

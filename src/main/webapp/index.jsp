@@ -29,25 +29,25 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link href="assets/css/style.css" rel="stylesheet">
-    <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg?v=5">
 
     <style>
-        /* ===== ROOT VARIABLES ===== */
+        /* Unify landing page root variables with brand palette. */
         :root {
-            --primary: #4A90D9;
-            --primary-dark: #357ABD;
-            --primary-light: #6BA3DE;
-            --secondary: #06b6d4;
-            --accent: #f43f5e;
-            --success: #10b981;
-            --warning: #f59e0b;
-            --dark: #0f172a;
-            --gray: #64748b;
-            --light: #f8fafc;
-            --white: #ffffff;
-            --gradient-primary: linear-gradient(135deg, #4A90D9 0%, #357ABD 100%);
-            --gradient-secondary: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
-            --gradient-accent: linear-gradient(135deg, #f43f5e 0%, #f97316 100%);
+            --primary: #2c6ba8;
+            --primary-dark: #1f5488;
+            --primary-light: #4a89c7;
+            --secondary: #256c85;
+            --accent: #e8a33d;
+            --success: #2e7d47;
+            --warning: #e8a33d;
+            --dark: #2b2b2b;
+            --gray: #4a5568;
+            --light: #fdf9f0;
+            --white: #fffef9;
+            --gradient-primary: #2c6ba8;
+            --gradient-secondary: #256c85;
+            --gradient-accent: #e8a33d;
             --shadow-sm: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
             --shadow-md: 0 4px 6px rgba(0,0,0,0.16), 0 2px 4px rgba(0,0,0,0.23);
             --shadow-lg: 0 10px 40px rgba(0,0,0,0.15);
@@ -206,14 +206,14 @@
         }
 
         .hero-badge .badge-icon {
-            width: 20px;
-            height: 20px;
-            background: var(--gradient-primary);
+            width: 22px;
+            height: 22px;
+            background-color: var(--warning);
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            color: white;
+            color: var(--dark);
             font-size: 0.75rem;
         }
 
@@ -248,9 +248,10 @@
         }
 
         .hero-card {
-            background: white;
+            background: #fffef9;
             border-radius: 24px;
             padding: 1.5rem;
+            margin: 2.75rem 0;
             box-shadow: var(--shadow-xl);
             position: relative;
             overflow: hidden;
@@ -263,20 +264,21 @@
             left: 0;
             right: 0;
             height: 4px;
-            background: var(--gradient-primary);
+            background-color: var(--primary);
         }
 
         .hero-card-icon {
             width: 50px;
             height: 50px;
-            background: var(--gradient-primary);
+            background-color: var(--primary);
             border-radius: 14px;
             display: flex;
             align-items: center;
             justify-content: center;
-            color: white;
+            color: #fffef9;
             font-size: 1.5rem;
-            margin-bottom: 1rem;
+            margin-bottom: 0;
+            flex-shrink: 0;
         }
 
         .hero-card-title {
@@ -291,25 +293,27 @@
         }
 
         .floating-card {
-            background: white;
+            background: #fffef9;
             border-radius: 16px;
-            padding: 1rem;
+            padding: 0.9rem 1rem;
             box-shadow: var(--shadow-lg);
             display: flex;
             align-items: center;
             gap: 0.75rem;
-            position: absolute;
+            position: relative;
+            margin-bottom: 0.85rem;
             animation: float 6s ease-in-out infinite;
         }
 
         .floating-card.gold {
-            top: -20px;
-            right: -20px;
+            top: 0;
+            right: 0;
         }
 
         .floating-card.success {
-            bottom: -20px;
-            left: -20px;
+            bottom: 0;
+            left: 0;
+            margin-bottom: 0;
             animation-delay: 2s;
         }
 
@@ -321,14 +325,17 @@
             align-items: center;
             justify-content: center;
             font-size: 1rem;
+            flex-shrink: 0;
         }
 
         .floating-card.gold .floating-card-icon {
-            background: linear-gradient(135deg, #fbbf24 0%, #f97316 100%);
+            background-color: var(--warning);
+            color: var(--dark);
         }
 
         .floating-card.success .floating-card-icon {
-            background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+            background-color: var(--success);
+            color: #fffef9;
         }
 
         .floating-card-content {
@@ -430,12 +437,12 @@
         .feature-icon {
             width: 65px;
             height: 65px;
-            background: var(--gradient-primary);
+            background-color: var(--primary);
             border-radius: 16px;
             display: flex;
             align-items: center;
             justify-content: center;
-            color: white;
+            color: #fffef9;
             font-size: 1.75rem;
             margin-bottom: 1.5rem;
         }
@@ -495,7 +502,7 @@
         }
 
         .testimonial-rating {
-            color: #f59e0b;
+            color: #b45309;
             font-size: 1.1rem;
             letter-spacing: 0.15rem;
         }
@@ -801,7 +808,7 @@
         <div class="container">
             <div class="d-flex justify-content-between align-items-center">
                 <a class="navbar-brand" href="index.jsp">
-                    <i class="bi bi-mortarboard-fill" style="font-size: 1.75rem; color: #4A90D9;"></i>
+                    <img src="assets/img/logo-icon.svg?v=5" alt="Exatuy" class="brand-mark-badge">
                     <span>Exatuy</span>
                 </a>
 
@@ -858,21 +865,7 @@
                 </div>
 
                 <div class="col-lg-6 hero-image">
-                    <div class="position-relative">
-                        <!-- Hero Main Card -->
-                        <div class="hero-card p-4 mb-4">
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="hero-card-icon" style="background: linear-gradient(135deg, #4A90D9, #7BC67E);">
-                                    <i class="bi bi-cash-stack"></i>
-                                </div>
-                                <div>
-                                    <div class="hero-card-title">Tagihan Otomatis</div>
-                                    <div class="hero-card-text">Invoice digital & pengingat pembayaran</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Stats Floating Cards -->
+                    <div class="d-flex flex-column gap-3">
                         <div class="floating-card gold">
                             <div class="floating-card-icon">
                                 <i class="bi bi-wallet2"></i>
@@ -880,6 +873,18 @@
                             <div class="floating-card-content">
                                 <div class="floating-card-title">Dompet Kuota 12 Poin</div>
                                 <div class="floating-card-text">Potong 1 poin per Exam / Meet</div>
+                            </div>
+                        </div>
+
+                        <div class="hero-card p-4 my-0">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="hero-card-icon" style="background-color: #2c6ba8;">
+                                    <i class="bi bi-cash-stack"></i>
+                                </div>
+                                <div>
+                                    <div class="hero-card-title">Tagihan Otomatis</div>
+                                    <div class="hero-card-text">Invoice digital &amp; pengingat pembayaran</div>
+                                </div>
                             </div>
                         </div>
 
@@ -909,7 +914,7 @@
             <div class="feature-grid">
                 <!-- Tagihan & Kuota -->
                 <div class="feature-card reveal">
-                    <div class="feature-icon" style="background: linear-gradient(135deg, #4A90D9, #357ABD);">
+                    <div class="feature-icon" style="background-color: #2c6ba8;">
                         <i class="bi bi-cash-stack"></i>
                     </div>
                     <h5>Tagihan & Kuota</h5>
@@ -924,7 +929,7 @@
 
                 <!-- Presensi Digital -->
                 <div class="feature-card reveal">
-                    <div class="feature-icon" style="background: linear-gradient(135deg, #7BC67E, #5FB062);">
+                    <div class="feature-icon" style="background-color: #2e7d47;">
                         <i class="bi bi-clipboard-check"></i>
                     </div>
                     <h5>Presensi Digital</h5>
@@ -939,7 +944,7 @@
 
                 <!-- Bank Soal & CBT -->
                 <div class="feature-card reveal">
-                    <div class="feature-icon" style="background: linear-gradient(135deg, #F5A623, #E09000);">
+                    <div class="feature-icon" style="background-color: #e8a33d; color: #2b2b2b;">
                         <i class="bi bi-journal-text"></i>
                     </div>
                     <h5>Bank Soal & CBT</h5>
@@ -954,7 +959,7 @@
 
                 <!-- Portal Orang Tua -->
                 <div class="feature-card reveal">
-                    <div class="feature-icon" style="background: linear-gradient(135deg, #6BA3DE, #4A90D9);">
+                    <div class="feature-icon" style="background-color: #256c85;">
                         <i class="bi bi-people"></i>
                     </div>
                     <h5>Portal Orang Tua</h5>
@@ -1030,9 +1035,9 @@
         <div class="container">
             <div class="row">
                 <div class="col-lg-4 mb-4">
-                    <h6 class="footer-title">
-                        <i class="bi bi-mortarboard-fill me-2" style="color: #4A90D9;"></i>
-                        Exatuy
+                    <h6 class="footer-title d-flex align-items-center gap-2">
+                        <img src="assets/img/logo-icon.svg?v=5" alt="Exatuy" class="brand-mark-badge">
+                        <span>Exatuy</span>
                     </h6>
                     <p style="color: rgba(255,255,255,0.7); margin-bottom: 1.5rem;">
                         Platform asesmen untuk bimbel, tempat les, kursus, dan lembaga sertifikasi: kuis &amp; materi untuk siswa, pemantauan presensi &amp; nilai untuk pengajar, serta laporan perkembangan untuk orang tua.

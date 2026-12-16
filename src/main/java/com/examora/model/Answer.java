@@ -27,6 +27,12 @@ public class Answer {
     // Explanation for review mode
     private String explanation;
 
+    // Optional AI essay grading metadata
+    private String questionType;
+    private Double aiScore;
+    private String aiReason;
+    private Boolean needsReview;
+
     // Constructors
     public Answer() {}
 
@@ -147,6 +153,48 @@ public class Answer {
 
     public void setExplanation(String explanation) {
         this.explanation = explanation;
+    }
+
+    public String getQuestionType() {
+        return questionType;
+    }
+
+    public void setQuestionType(String questionType) {
+        this.questionType = questionType;
+    }
+
+    public Double getAiScore() {
+        return aiScore;
+    }
+
+    public void setAiScore(Double aiScore) {
+        this.aiScore = aiScore;
+    }
+
+    public String getAiReason() {
+        return aiReason;
+    }
+
+    public void setAiReason(String aiReason) {
+        this.aiReason = aiReason;
+    }
+
+    public Boolean getNeedsReview() {
+        return needsReview;
+    }
+
+    public void setNeedsReview(Boolean needsReview) {
+        this.needsReview = needsReview;
+    }
+
+    public boolean isNeedsReview() {
+        return Boolean.TRUE.equals(needsReview);
+    }
+
+    // Identify essay items even when legacy rows lack question_type metadata.
+    public boolean isEssay() {
+        return (questionType != null && questionType.toLowerCase().contains("essay"))
+                || (optionA == null && aiReason != null && !aiReason.isBlank());
     }
 
     // Helper method to get option text by letter

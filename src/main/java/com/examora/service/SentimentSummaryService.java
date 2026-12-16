@@ -14,7 +14,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 /**
  * Mengagregasi ringkasan sentimen ulasan siswa untuk dashboard pengajar.
@@ -73,21 +76,90 @@ public class SentimentSummaryService {
         return empty;
     }
 
-    private JsonObject buildResponse(List<FeedbackItem> items, String source,
-                                     boolean feedbacksTableReady, Integer adminUserId)
+    /**
+     * Return deduplicated negative feedback items ordered newest-first with offset pagination.
+     */
+    public JsonObject getNegativeFeedback(Integer adminUserId, int limit, int offset)
             throws InterruptedException {
-        int total = items.size();
-        double ratingSum = 0;
-        int ratingCount = 0;
+        int safeLimit = Math.max(1, Math.min(50, limit));
+        int safeOffset = Math.max(0, offset);
+
+        LoadedSource loaded = loadPreferredFeedbacks();
+        if (loaded.items.isEmpty()) {
+            JsonObject empty = new JsonObject();
+            empty.addProperty("available", true);
+            empty.addProperty("fallback", false);
+            empty.addProperty("source", loaded.tableReady ? "student_feedbacks" : "waiting_student_feedbacks");
+            empty.addProperty("studentFeedbacksTableReady", loaded.tableReady);
+            empty.addProperty("total", 0);
+            empty.addProperty("limit", safeLimit);
+            empty.addProperty("offset", safeOffset);
+            empty.addProperty("hasMore", false);
+            empty.add("items", new JsonArray());
+            empty.addProperty("message", loaded.tableReady
+                    ? "Belum ada ulasan negatif yang perlu ditindaklanjuti."
+                    : "Menunggu data ulasan siswa.");
+            return empty;
+        }
+
+        ClassificationOutcome outcome = classifyItems(loaded.items, adminUserId);
+        List<FeedbackItem> negatives = new ArrayList<>();
+        Set<String> seenKeys = new LinkedHashSet<>();
+
+        for (FeedbackItem item : loaded.items) {
+            if (!"negatif".equals(item.sentimentLabel)) {
+                continue;
+            }
+            String normAuthor = item.author != null ? item.author.trim().toLowerCase(Locale.ROOT) : "";
+            String normText = item.text != null ? item.text.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT) : "";
+            if (!seenKeys.add(normAuthor + "|" + normText)) {
+                continue;
+            }
+            negatives.add(item);
+        }
+
+        int totalNeg = negatives.size();
+        int fromIdx = Math.min(safeOffset, totalNeg);
+        int toIdx = Math.min(fromIdx + safeLimit, totalNeg);
+
+        JsonArray pageItems = new JsonArray();
+        for (int i = fromIdx; i < toIdx; i++) {
+            pageItems.add(toJsonRow(negatives.get(i)));
+        }
+
+        JsonObject out = new JsonObject();
+        out.addProperty("available", !outcome.aiFallback);
+        out.addProperty("fallback", outcome.aiFallback);
+        out.addProperty("source", loaded.source);
+        out.addProperty("studentFeedbacksTableReady", loaded.tableReady);
+        out.addProperty("total", totalNeg);
+        out.addProperty("limit", safeLimit);
+        out.addProperty("offset", safeOffset);
+        out.addProperty("hasMore", toIdx < totalNeg);
+        out.add("items", pageItems);
+        return out;
+    }
+
+    private LoadedSource loadPreferredFeedbacks() {
+        FeedbackBatch feedbackBatch = feedbackLoader.load();
+        if (feedbackBatch.tableExists && !feedbackBatch.items.isEmpty()) {
+            return new LoadedSource(feedbackBatch.items, "student_feedbacks", true);
+        }
+        List<FeedbackItem> testimonialItems = loadTestimonials();
+        if (!testimonialItems.isEmpty()) {
+            return new LoadedSource(testimonialItems, "testimonials", feedbackBatch.tableExists);
+        }
+        return new LoadedSource(new ArrayList<>(),
+                feedbackBatch.tableExists ? "student_feedbacks" : "waiting_student_feedbacks",
+                feedbackBatch.tableExists);
+    }
+
+    private ClassificationOutcome classifyItems(List<FeedbackItem> items, Integer adminUserId)
+            throws InterruptedException {
         List<Integer> needsAiIdx = new ArrayList<>();
         List<String> needsAiTexts = new ArrayList<>();
-
         for (int i = 0; i < items.size(); i++) {
             FeedbackItem item = items.get(i);
-            if (item.rating > 0) {
-                ratingSum += item.rating;
-                ratingCount++;
-            }
             if ((item.sentimentLabel == null || item.sentimentLabel.isBlank())
                     && item.text != null && !item.text.isBlank()
                     && needsAiTexts.size() < 50) {
@@ -119,20 +191,55 @@ public class SentimentSummaryService {
             } catch (IOException e) {
                 aiFallback = true;
             }
-        } else if (needsAiTexts.isEmpty() && total > 0) {
+        } else if (needsAiTexts.isEmpty() && !items.isEmpty()) {
             aiClassified = true;
         }
 
-        int positif = 0;
-        int negatif = 0;
         for (FeedbackItem item : items) {
             String label = normalizeLabel(item.sentimentLabel);
             if (label == null) {
-                // Fallback deterministik berdasarkan rating bintang bila AI offline
                 label = item.rating >= 4 ? "positif" : "negatif";
                 item.sentimentLabel = label;
             }
-            if ("positif".equals(label)) {
+        }
+        return new ClassificationOutcome(aiClassified && !aiFallback, aiFallback);
+    }
+
+    private static JsonObject toJsonRow(FeedbackItem item) {
+        JsonObject row = new JsonObject();
+        row.addProperty("rating", item.rating);
+        row.addProperty("text", item.text != null ? item.text : "");
+        row.addProperty("label", item.sentimentLabel);
+        if (item.confidence != null) {
+            row.addProperty("confidence", item.confidence);
+        }
+        if (item.author != null) {
+            row.addProperty("author", item.author);
+        }
+        if (item.createdAt != null) {
+            row.addProperty("createdAt", item.createdAt);
+        }
+        return row;
+    }
+
+    private JsonObject buildResponse(List<FeedbackItem> items, String source,
+                                     boolean feedbacksTableReady, Integer adminUserId)
+            throws InterruptedException {
+        int total = items.size();
+        double ratingSum = 0;
+        int ratingCount = 0;
+        for (FeedbackItem item : items) {
+            if (item.rating > 0) {
+                ratingSum += item.rating;
+                ratingCount++;
+            }
+        }
+
+        ClassificationOutcome outcome = classifyItems(items, adminUserId);
+        int positif = 0;
+        int negatif = 0;
+        for (FeedbackItem item : items) {
+            if ("positif".equals(item.sentimentLabel)) {
                 positif++;
             } else {
                 negatif++;
@@ -146,26 +253,12 @@ public class SentimentSummaryService {
         JsonArray recent = new JsonArray();
         int limit = Math.min(items.size(), 8);
         for (int i = 0; i < limit; i++) {
-            FeedbackItem item = items.get(i);
-            JsonObject row = new JsonObject();
-            row.addProperty("rating", item.rating);
-            row.addProperty("text", item.text != null ? item.text : "");
-            row.addProperty("label", item.sentimentLabel);
-            if (item.confidence != null) {
-                row.addProperty("confidence", item.confidence);
-            }
-            if (item.author != null) {
-                row.addProperty("author", item.author);
-            }
-            if (item.createdAt != null) {
-                row.addProperty("createdAt", item.createdAt);
-            }
-            recent.add(row);
+            recent.add(toJsonRow(items.get(i)));
         }
 
         JsonObject out = new JsonObject();
-        out.addProperty("available", !aiFallback);
-        out.addProperty("fallback", aiFallback);
+        out.addProperty("available", !outcome.aiFallback);
+        out.addProperty("fallback", outcome.aiFallback);
         out.addProperty("hasData", true);
         out.addProperty("source", source);
         out.addProperty("studentFeedbacksTableReady", feedbacksTableReady);
@@ -175,9 +268,31 @@ public class SentimentSummaryService {
         out.addProperty("positifPercent", posPct);
         out.addProperty("negatifPercent", negPct);
         out.addProperty("avgRating", avgRating);
-        out.addProperty("aiClassified", aiClassified && !aiFallback);
+        out.addProperty("aiClassified", outcome.aiClassified);
         out.add("recent", recent);
         return out;
+    }
+
+    private static class LoadedSource {
+        final List<FeedbackItem> items;
+        final String source;
+        final boolean tableReady;
+
+        LoadedSource(List<FeedbackItem> items, String source, boolean tableReady) {
+            this.items = items;
+            this.source = source;
+            this.tableReady = tableReady;
+        }
+    }
+
+    private static class ClassificationOutcome {
+        final boolean aiClassified;
+        final boolean aiFallback;
+
+        ClassificationOutcome(boolean aiClassified, boolean aiFallback) {
+            this.aiClassified = aiClassified;
+            this.aiFallback = aiFallback;
+        }
     }
 
     private List<FeedbackItem> loadTestimonials() {

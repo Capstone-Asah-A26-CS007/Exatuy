@@ -155,6 +155,14 @@ Membaca `student_feedbacks` bila tersedia, atau fallback ke `testimonials` + kla
 
 ---
 
+## 7. `negativeFeedback` — return newest negative feedback items (admin only)
+
+**Request** (`GET /AiServlet?action=negativeFeedback&limit=5&offset=0` or `POST`)
+
+This endpoint requires an authenticated admin session. It calls `GET /api/ai/sentiment/negative-feedback` in `ai-service` first. If the upstream endpoint is not ready or unreachable, the servlet falls back to `SentimentSummaryService.getNegativeFeedback`. The response returns deduplicated negative reviews ordered newest-first with `total`, `limit`, `offset`, `hasMore`, and `items[]`.
+
+---
+
 ## Kode error
 
 | Kondisi | HTTP | Body |
