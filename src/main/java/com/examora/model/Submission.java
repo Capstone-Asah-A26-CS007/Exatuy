@@ -21,6 +21,8 @@ public class Submission {
     private Boolean isRetake; // true if this submission used a retake code
     private Integer accumulatedPauseSeconds; // total seconds paused (offline/tab hidden)
     private LocalDateTime lastActivityAt; // last time user was active
+    private Boolean aiGraded;
+    private Boolean needsReview;
 
     // Related data
     private String userName;
@@ -193,6 +195,30 @@ public class Submission {
 
     public void setAnswers(List<Answer> answers) {
         this.answers = answers;
+    }
+
+    public boolean isAiGraded() {
+        return Boolean.TRUE.equals(aiGraded);
+    }
+
+    public Boolean getAiGraded() {
+        return aiGraded;
+    }
+
+    public void setAiGraded(Boolean aiGraded) {
+        this.aiGraded = aiGraded;
+    }
+
+    public boolean isNeedsReview() {
+        return Boolean.TRUE.equals(needsReview);
+    }
+
+    public Boolean getNeedsReview() {
+        return needsReview;
+    }
+
+    public void setNeedsReview(Boolean needsReview) {
+        this.needsReview = needsReview;
     }
 
     // Helper methods
