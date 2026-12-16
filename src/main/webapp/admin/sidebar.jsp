@@ -21,7 +21,7 @@
 <!-- Sidebar -->
 <nav class="sidebar" aria-label="Menu Admin">
     <a href="../AdminServlet?action=dashboard" class="sidebar-brand">
-        <i class="bi bi-mortarboard-fill me-2"></i>Exatuy
+        <img src="../assets/img/logo-icon.svg?v=5" alt="Exatuy" class="brand-mark-badge me-2">Exatuy
     </a>
     <hr class="sidebar-divider bg-white opacity-25">
     <ul class="sidebar-menu">
@@ -186,8 +186,8 @@
     </ul>
     <div class="sidebar-footer text-white-50 small">
         <div class="d-flex align-items-center">
-            <div class="bg-white bg-opacity-20 rounded-circle d-flex align-items-center justify-content-center me-2"
-                 style="width: 32px; height: 32px; font-size: 0.8rem;">
+            <div class="bg-warning text-dark fw-bold border border-2 border-dark rounded-circle d-flex align-items-center justify-content-center me-2 flex-shrink-0"
+                 style="width: 32px; height: 32px; font-size: 0.85rem;">
                 <%= ValidationUtil.sanitizeHtml(sidebarUser != null && sidebarUser.getName() != null ? sidebarUser.getName().substring(0, 1).toUpperCase() : "U") %>
             </div>
             <div class="overflow-hidden">

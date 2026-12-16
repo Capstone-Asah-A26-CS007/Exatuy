@@ -1,43 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <defs>
-    <linearGradient id="fg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#667eea"/>
-      <stop offset="100%" style="stop-color:#764ba2"/>
-    </linearGradient>
-    <linearGradient id="gg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#fbbf24"/>
-      <stop offset="100%" style="stop-color:#f59e0b"/>
-    </linearGradient>
-  </defs>
-
-  <!-- Background -->
-  <rect width="32" height="32" rx="7" fill="url(#fg)"/>
-
-  <!-- E shape -->
-  <path d="M 8 7
-           L 8 7
-           L 19 7
-           L 19 11
-           L 12 11
-           L 12 14
-           L 18 14
-           L 18 18
-           L 12 18
-           L 12 21
-           L 20 21
-           L 20 25
-           L 8 25
-           Z"
-        fill="white"
-        opacity="0.95"/>
-
-  <!-- Small checkmark -->
-  <path d="M 18 20
-           L 20 23
-           L 25 16"
-        fill="none"
-        stroke="url(#gg)"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"/>
+  <rect x="1" y="1" width="30" height="30" rx="7" fill="#3d7ebd"/>
+  <path d="M 8 7 H 21 V 11 H 12 V 14 H 19 V 18 H 12 V 21 H 21 V 25 H 8 Z" fill="#fffef9"/>
+  <path d="M 17 20 L 21 24 L 27 15" fill="none" stroke="#e8a33d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

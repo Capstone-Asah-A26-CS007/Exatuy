@@ -1,55 +1,55 @@
+from pathlib import Path
 from PIL import Image, ImageDraw
-import os
 
-# Create directory if needed
-os.chdir('/home/labuser/documents/tools/website/Examora/src/main/webapp/assets/img')
+# Generate Exatuy PNG and ICO favicons in the flat brand palette.
+IMG_DIR = Path(__file__).resolve().parent
+BRAND_BLUE = (61, 126, 189, 255)
+BRAND_ORANGE = (232, 163, 61, 255)
+PAPER_WHITE = (255, 254, 249, 255)
 
-# Create 32x32 favicon
-img_size = 32
-img = Image.new('RGBA', (img_size, img_size), (102, 126, 234, 255))
-draw = ImageDraw.Draw(img)
 
-# Draw rounded rectangle
-radius = 7
-draw.rounded_rectangle([(0, 0), (img_size, img_size)], radius=radius, fill=(102, 126, 234, 255))
+def draw_mark(size: int, bg_color, fg_color, accent_color) -> Image.Image:
+    # Draw rounded square icon with flat E monogram and accent checkmark.
+    scale = size / 32.0
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    radius = max(2, int(round(7 * scale)))
+    draw.rounded_rectangle([(0, 0), (size - 1, size - 1)], radius=radius, fill=bg_color)
 
-# Draw E shape
-e_coords = [
-    (8, 7), (19, 7), (19, 11), (12, 11),  # Top bar
-    (12, 14), (18, 14), (18, 18), (12, 18),  # Middle bar
-    (12, 21), (20, 21), (20, 25), (8, 25),   # Bottom bar
-    (8, 7)  # Close
-]
-draw.polygon(e_coords, fill=(255, 255, 255, 242))
+    e_rects = [
+        (8, 7, 21, 11),
+        (8, 7, 12, 25),
+        (12, 14, 19, 18),
+        (12, 21, 21, 25),
+    ]
+    for x0, y0, x1, y1 in e_rects:
+        draw.rectangle(
+            [int(round(x0 * scale)), int(round(y0 * scale)), int(round(x1 * scale)), int(round(y1 * scale))],
+            fill=fg_color,
+        )
 
-# Draw checkmark
-checkmark = [(18, 20), (20, 23), (25, 16)]
-draw.line(checkmark, fill=(251, 191, 36, 255), width=2)
+    check = [
+        (int(round(17 * scale)), int(round(20 * scale))),
+        (int(round(21 * scale)), int(round(24 * scale))),
+        (int(round(27 * scale)), int(round(15 * scale))),
+    ]
+    draw.line(check, fill=accent_color, width=max(2, int(round(2.5 * scale))))
+    return img
 
-# Save as 32x32
-img.save('favicon-32x32.png')
 
-# Create 16x16 favicon
-img_small = img.resize((16, 16), Image.Resampling.LANCZOS)
-img_small.save('favicon-16x16.png')
+def main():
+    icon_32 = draw_mark(32, BRAND_BLUE, PAPER_WHITE, BRAND_ORANGE)
+    icon_32.save(IMG_DIR / "favicon-32x32.png")
 
-# Create 180x180 apple touch icon
-apple_size = 180
-apple_img = Image.new('RGBA', (apple_size, apple_size), (255, 255, 255, 255))
-apple_draw = ImageDraw.Draw(apple_img)
+    icon_16 = draw_mark(16, BRAND_BLUE, PAPER_WHITE, BRAND_ORANGE)
+    icon_16.save(IMG_DIR / "favicon-16x16.png")
 
-# Draw rounded square background
-apple_draw.rounded_rectangle([(10, 10), (170, 170)], radius=35, fill=(102, 126, 234, 255))
+    apple_180 = draw_mark(180, BRAND_BLUE, PAPER_WHITE, BRAND_ORANGE)
+    apple_180.save(IMG_DIR / "apple-touch-icon.png")
 
-# Draw E shape (scaled)
-scale = 7
-e_coords_scaled = [(c[0] * scale + 15, c[1] * scale + 15) for c in e_coords]
-apple_draw.polygon(e_coords_scaled, fill=(255, 255, 255, 255))
+    icon_32.save(IMG_DIR / "favicon.ico", format="ICO", sizes=[(16, 16), (32, 32)])
+    print("Generated brand-blue favicons successfully.")
 
-# Draw checkmark (scaled)
-checkmark_scaled = [(c[0] * scale + 15, c[1] * scale + 15) for c in checkmark]
-apple_draw.line(checkmark_scaled, fill=(251, 191, 36, 255), width=12)
 
-apple_img.save('apple-touch-icon.png')
-
-print("Created new PNG favicons with E logo!")
+if __name__ == "__main__":
+    main()

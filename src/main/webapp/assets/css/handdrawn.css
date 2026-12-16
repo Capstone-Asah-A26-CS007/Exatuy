@@ -9,21 +9,24 @@
    Halaman publik utama juga memuatnya via <link> di <head> untuk menghindari kedip. */
 
 :root {
-    /* Palet krayon / spidol */
+    /* Unified high-contrast Exatuy palette */
     --hd-ink:        #2b2b2b;
-    --hd-ink-soft:   #4a4a4a;
+    --hd-ink-soft:   #4a5568;
     --hd-paper:      #fdf9f0;
     --hd-paper-2:    #f7f1e3;
-    --hd-blue:       #3d7ebd;
-    --hd-blue-soft:  #cfe4f5;
-    --hd-green:      #5ea86a;
-    --hd-green-soft: #d6eede;
+    --hd-blue:       #2c6ba8;
+    --hd-blue-soft:  #dbeafe;
+    --hd-green:      #2e7d47;
+    --hd-green-soft: #dcfce7;
     --hd-orange:     #e8a33d;
-    --hd-orange-soft:#fbebcf;
-    --hd-purple:     #8f7cc9;
-    --hd-purple-soft:#e3ddf3;
-    --hd-red:        #d15b5b;
-    --hd-red-soft:   #f7dada;
+    --hd-orange-soft:#fef3c7;
+    --hd-amber-ink:  #9e5d06;
+    --hd-teal:       #256c85;
+    --hd-teal-soft:  #e0f2fe;
+    --hd-purple:     #256c85;
+    --hd-purple-soft:#e0f2fe;
+    --hd-red:        #c43b3b;
+    --hd-red-soft:   #fee2e2;
 
     --hd-line: 2.5px;
     --hd-shadow: 4px 4px 0 rgba(43,43,43,.18);
@@ -77,8 +80,8 @@ h3, h4, h5, h6, .h3, .h4, .h5, .h6,
     color: var(--hd-ink) !important;
 }
 
-/* Garis bawah ala stabilo/spidol */
-h2::after, .page-header h1::after {
+/* Keep highlight underline strictly on page-header main heading. */
+.page-header h1::after {
     content: '';
     display: block;
     width: 88px;
@@ -86,39 +89,145 @@ h2::after, .page-header h1::after {
     margin-top: 6px;
     background: var(--hd-orange);
     border-radius: var(--hd-r3);
-    opacity: .55;
+    opacity: .65;
 }
 
 .lead, .text-muted, small, .small {
     font-family: var(--hd-font) !important;
 }
 
-a { color: var(--hd-blue) !important; text-decoration-style: dashed; text-underline-offset: 3px; }
-a:hover { color: var(--hd-orange) !important; }
+/* Keep base link specificity zero so buttons, navbars, sidebars, and footer links keep their own colors. */
+:where(a:not(.btn):not(.nav-link):not(.navbar-brand):not(.sidebar-brand):not(.dropdown-item):not(.badge):not(.skip-link)) {
+    color: var(--hd-blue);
+    text-decoration-style: dashed;
+    text-underline-offset: 3px;
+}
+:where(a:not(.btn):not(.nav-link):not(.navbar-brand):not(.sidebar-brand):not(.dropdown-item):not(.badge):not(.skip-link)):hover {
+    color: var(--hd-amber-ink);
+}
 
 .text-primary   { color: var(--hd-blue)   !important; }
 .text-success   { color: var(--hd-green)  !important; }
-.text-warning   { color: var(--hd-orange) !important; }
+.text-warning   { color: var(--hd-amber-ink) !important; }
 .text-danger    { color: var(--hd-red)    !important; }
-.text-info      { color: var(--hd-purple) !important; }
+.text-info      { color: var(--hd-teal)   !important; }
+.text-secondary { color: var(--hd-ink-soft) !important; }
 .text-muted     { color: var(--hd-ink-soft) !important; }
+
+/* Ensure dark-surface links and text keep readable contrast. */
+.auth-page a.text-muted,
+.auth-page a.text-white,
+.auth-page .auth-back-link {
+    color: #fffef9 !important;
+}
+
+.bg-primary:not([class*="bg-opacity-"]) h1,
+.bg-primary:not([class*="bg-opacity-"]) h2,
+.bg-primary:not([class*="bg-opacity-"]) h3,
+.bg-primary:not([class*="bg-opacity-"]) h4,
+.bg-primary:not([class*="bg-opacity-"]) h5,
+.bg-primary:not([class*="bg-opacity-"]) p,
+.bg-primary:not([class*="bg-opacity-"]) small,
+.bg-primary:not([class*="bg-opacity-"]) .stat-value,
+.bg-primary:not([class*="bg-opacity-"]) .card-title,
+.bg-success:not([class*="bg-opacity-"]) h1,
+.bg-success:not([class*="bg-opacity-"]) h2,
+.bg-success:not([class*="bg-opacity-"]) h3,
+.bg-success:not([class*="bg-opacity-"]) h4,
+.bg-success:not([class*="bg-opacity-"]) h5,
+.bg-success:not([class*="bg-opacity-"]) p,
+.bg-success:not([class*="bg-opacity-"]) small,
+.bg-success:not([class*="bg-opacity-"]) .stat-value,
+.bg-success:not([class*="bg-opacity-"]) .card-title,
+.bg-danger:not([class*="bg-opacity-"]) h1,
+.bg-danger:not([class*="bg-opacity-"]) h2,
+.bg-danger:not([class*="bg-opacity-"]) h3,
+.bg-danger:not([class*="bg-opacity-"]) h4,
+.bg-danger:not([class*="bg-opacity-"]) h5,
+.bg-danger:not([class*="bg-opacity-"]) p,
+.bg-danger:not([class*="bg-opacity-"]) small,
+.bg-danger:not([class*="bg-opacity-"]) .stat-value,
+.bg-danger:not([class*="bg-opacity-"]) .card-title,
+.bg-info:not([class*="bg-opacity-"]) h1,
+.bg-info:not([class*="bg-opacity-"]) h2,
+.bg-info:not([class*="bg-opacity-"]) h3,
+.bg-info:not([class*="bg-opacity-"]) h4,
+.bg-info:not([class*="bg-opacity-"]) h5,
+.bg-info:not([class*="bg-opacity-"]) p,
+.bg-info:not([class*="bg-opacity-"]) small,
+.bg-info:not([class*="bg-opacity-"]) .stat-value,
+.bg-info:not([class*="bg-opacity-"]) .card-title,
+.bg-arena-gradient h1,
+.bg-arena-gradient h2,
+.bg-arena-gradient h3,
+.bg-arena-gradient h4,
+.bg-arena-gradient h5,
+.bg-arena-gradient p,
+.bg-arena-gradient small,
+.bg-arena-gradient .stat-value,
+.bg-arena-gradient .card-title,
+.result-summary,
+.result-summary h1,
+.result-summary h2,
+.result-summary h4,
+.result-summary p,
+.result-summary small,
+.result-summary .score-display,
+.result-summary .text-success,
+.result-summary .text-danger {
+    color: #fffef9 !important;
+}
+
+.result-summary .score-display {
+    background: rgba(255, 254, 249, 0.16);
+    border: 2px solid rgba(255, 254, 249, 0.45);
+    border-radius: 16px;
+    display: inline-block;
+    padding: 0.25rem 1.5rem;
+}
+
+.bg-warning:not([class*="bg-opacity-"]),
+.bg-warning:not([class*="bg-opacity-"]) h1,
+.bg-warning:not([class*="bg-opacity-"]) h2,
+.bg-warning:not([class*="bg-opacity-"]) h3,
+.bg-warning:not([class*="bg-opacity-"]) h4,
+.bg-warning:not([class*="bg-opacity-"]) h5,
+.bg-warning:not([class*="bg-opacity-"]) p,
+.bg-warning:not([class*="bg-opacity-"]) small,
+.bg-warning:not([class*="bg-opacity-"]) .stat-value,
+.bg-warning:not([class*="bg-opacity-"]) .card-title,
+.bg-warning:not([class*="bg-opacity-"]) .text-white {
+    color: var(--hd-ink) !important;
+}
 
 /* ============================================================
    2. KOMPONEN BERTEPI GORESAN TANGAN
    ============================================================ */
 
-.card,
-.stat-card,
-.admin-stat-card,
-.quiz-card,
-.quota-card,
-.invoice-card,
-.presensi-card,
-.chart-container,
-.filter-bar,
-.settings-section,
-.testimonial-card {
+.card:not([class*="bg-"]),
+.stat-card:not([class*="bg-"]),
+.admin-stat-card:not([class*="bg-"]),
+.quiz-card:not([class*="bg-"]),
+.quota-card:not([class*="bg-"]),
+.invoice-card:not([class*="bg-"]),
+.presensi-card:not([class*="bg-"]),
+.chart-container:not([class*="bg-"]),
+.filter-bar:not([class*="bg-"]),
+.settings-section:not([class*="bg-"]),
+.testimonial-card:not([class*="bg-"]),
+.card.bg-opacity-10,
+.card.bg-opacity-15,
+.card.bg-light {
     background: #fffef9 !important;
+    border: var(--hd-line) solid var(--hd-ink) !important;
+    border-radius: var(--hd-r1) !important;
+    box-shadow: var(--hd-shadow) !important;
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.card[class*="bg-"],
+.stat-card[class*="bg-"],
+.admin-stat-card[class*="bg-"] {
     border: var(--hd-line) solid var(--hd-ink) !important;
     border-radius: var(--hd-r1) !important;
     box-shadow: var(--hd-shadow) !important;
@@ -140,7 +249,7 @@ a:hover { color: var(--hd-orange) !important; }
     box-shadow: var(--hd-shadow-lg) !important;
 }
 
-.card-header {
+.card-header:not([class*="bg-"]) {
     background: var(--hd-paper-2) !important;
     border-bottom: var(--hd-line) dashed var(--hd-ink) !important;
     font-family: var(--hd-font) !important;
@@ -148,9 +257,39 @@ a:hover { color: var(--hd-orange) !important; }
     color: var(--hd-ink) !important;
 }
 
+.card-header[class*="bg-"] {
+    border-bottom: var(--hd-line) dashed var(--hd-ink) !important;
+    font-family: var(--hd-font) !important;
+    font-weight: 700;
+}
+
+.card-header.bg-primary,
+.card-header.bg-success,
+.card-header.bg-danger,
+.card-header.bg-info,
+.card-header.bg-arena-gradient,
+.modal-header.bg-primary,
+.modal-header.bg-success,
+.modal-header.bg-danger,
+.modal-header.bg-info {
+    color: #fffef9 !important;
+}
+
+.card-header.bg-secondary,
+.modal-header.bg-secondary {
+    background: #4a5568 !important;
+    color: #fffef9 !important;
+}
+
+.card-header.bg-warning,
+.modal-header.bg-warning {
+    background: var(--hd-orange) !important;
+    color: var(--hd-ink) !important;
+}
+
 .card-header-primary {
     background: var(--hd-blue) !important;
-    color: #fff !important;
+    color: #fffef9 !important;
     border-bottom: var(--hd-line) solid var(--hd-ink) !important;
 }
 
@@ -178,21 +317,29 @@ a:hover { color: var(--hd-orange) !important; }
     box-shadow: 1px 1px 0 rgba(43,43,43,.2) !important;
 }
 
-.btn-primary   { background: var(--hd-blue)   !important; color: #fff !important; }
-.btn-success   { background: var(--hd-green)  !important; color: #fff !important; }
+.btn-primary   { background: var(--hd-blue)   !important; color: #fffef9 !important; }
+.btn-success   { background: var(--hd-green)  !important; color: #fffef9 !important; }
+.btn-info      { background: var(--hd-teal)   !important; color: #fffef9 !important; }
 .btn-warning   { background: var(--hd-orange) !important; color: var(--hd-ink) !important; }
-.btn-danger    { background: var(--hd-red)    !important; color: #fff !important; }
+.btn-danger    { background: var(--hd-red)    !important; color: #fffef9 !important; }
 .btn-secondary { background: #e7e1d3        !important; color: var(--hd-ink) !important; }
 
 .btn-outline-primary {
-    background: transparent !important;
+    background: #fffef9 !important;
     color: var(--hd-blue) !important;
     border-color: var(--hd-blue) !important;
 }
-.btn-outline-primary:hover { background: var(--hd-blue-soft) !important; }
+.btn-outline-primary:hover { background: var(--hd-blue-soft) !important; color: var(--hd-ink) !important; }
+
+.btn-outline-info {
+    background: #fffef9 !important;
+    color: var(--hd-teal) !important;
+    border-color: var(--hd-teal) !important;
+}
+.btn-outline-info:hover { background: var(--hd-teal-soft) !important; color: var(--hd-ink) !important; }
 
 .btn-outline-secondary {
-    background: transparent !important;
+    background: #fffef9 !important;
     color: var(--hd-ink) !important;
     border-color: var(--hd-ink) !important;
 }
@@ -211,21 +358,61 @@ a:hover { color: var(--hd-orange) !important; }
     border-radius: var(--hd-r-pill) !important;
     padding: .35em .8em;
     transform: rotate(-1deg);
+    color: var(--hd-ink);
+}
+
+.badge-primary, .badge-info      { background: var(--hd-blue-soft)   !important; color: var(--hd-ink) !important; }
+.badge-success                   { background: var(--hd-green-soft)  !important; color: var(--hd-ink) !important; }
+.badge-warning                   { background: var(--hd-orange-soft) !important; color: var(--hd-ink) !important; }
+.badge-danger                    { background: var(--hd-red-soft)    !important; color: var(--hd-ink) !important; }
+.badge-secondary                 { background: #e7e1d3               !important; color: var(--hd-ink) !important; }
+
+.bg-primary:not([class*="bg-opacity-"])   { background: var(--hd-blue)   !important; color: #fffef9 !important; }
+.bg-success:not([class*="bg-opacity-"])   { background: var(--hd-green)  !important; color: #fffef9 !important; }
+.bg-warning:not([class*="bg-opacity-"])   { background: var(--hd-orange) !important; color: var(--hd-ink) !important; }
+.bg-danger:not([class*="bg-opacity-"])    { background: var(--hd-red)    !important; color: #fffef9 !important; }
+.bg-info:not([class*="bg-opacity-"])      { background: var(--hd-teal)   !important; color: #fffef9 !important; }
+.bg-dark:not([class*="bg-opacity-"])      { background: #212529          !important; color: #fffef9 !important; }
+.bg-light:not([class*="bg-opacity-"])     { background: var(--hd-paper-2) !important; color: var(--hd-ink) !important; }
+.bg-secondary:not([class*="bg-opacity-"]) { background: #4a5568          !important; color: #fffef9 !important; }
+
+.badge.bg-warning,
+.badge.bg-light,
+.badge.bg-opacity-10,
+.badge.bg-opacity-15 {
     color: var(--hd-ink) !important;
 }
 
-.badge-primary, .badge-info      { background: var(--hd-blue-soft)   !important; }
-.badge-success                   { background: var(--hd-green-soft)  !important; }
-.badge-warning                   { background: var(--hd-orange-soft) !important; }
-.badge-danger                    { background: var(--hd-red-soft)    !important; }
-.badge-secondary                 { background: #e7e1d3              !important; }
-.bg-primary   { background: var(--hd-blue)   !important; }
-.bg-success   { background: var(--hd-green)  !important; }
-.bg-warning   { background: var(--hd-orange) !important; color: var(--hd-ink) !important; }
-.bg-danger    { background: var(--hd-red)    !important; }
-.bg-info      { background: var(--hd-purple) !important; }
-.bg-light     { background: var(--hd-paper-2) !important; }
-.bg-secondary { background: #d8d2c4 !important; color: var(--hd-ink) !important; }
+.bg-primary.bg-opacity-10,
+.bg-primary.bg-opacity-15 {
+    background-color: var(--hd-blue-soft) !important;
+    color: var(--hd-blue) !important;
+}
+.bg-success.bg-opacity-10,
+.bg-success.bg-opacity-15 {
+    background-color: var(--hd-green-soft) !important;
+    color: var(--hd-green) !important;
+}
+.bg-danger.bg-opacity-10,
+.bg-danger.bg-opacity-15 {
+    background-color: var(--hd-red-soft) !important;
+    color: var(--hd-red) !important;
+}
+.bg-warning.bg-opacity-10,
+.bg-warning.bg-opacity-15 {
+    background-color: var(--hd-orange-soft) !important;
+    color: var(--hd-ink) !important;
+}
+.bg-info.bg-opacity-10,
+.bg-info.bg-opacity-15 {
+    background-color: var(--hd-teal-soft) !important;
+    color: var(--hd-teal) !important;
+}
+.bg-secondary.bg-opacity-10,
+.bg-secondary.bg-opacity-15 {
+    background-color: #e7e1d3 !important;
+    color: var(--hd-ink) !important;
+}
 
 /* ============================================================
    5. FORM
@@ -297,11 +484,12 @@ nav.navbar {
 .navbar .nav-link {
     font-family: var(--hd-font) !important;
     font-weight: 600;
+    font-size: 0.88rem;
     color: #fffef9 !important;
     border-radius: var(--hd-r-pill);
-    margin: 2px 3px;
-    padding: .45rem .85rem !important;
-    text-shadow: 1px 1px 0 rgba(43,43,43,.35);
+    margin: 1px 1px;
+    padding: .38rem .52rem !important;
+    white-space: nowrap;
     transition: background .16s ease, transform .16s ease;
 }
 
@@ -393,7 +581,8 @@ nav.navbar {
 
 .sidebar .sidebar-brand {
     font-family: var(--hd-font) !important;
-    font-weight: 700;
+    font-weight: 800;
+    color: #fffef9 !important;
     border-bottom: var(--hd-line) dashed rgba(255,255,255,.5) !important;
 }
 
@@ -425,11 +614,16 @@ nav.navbar {
 .sidebar .sidebar-menu li a:hover i,
 .sidebar .sidebar-menu li a.active i { color: var(--hd-ink) !important; }
 
-/* Logout tetap merah agar menonjol, dengan latar terang saat hover */
-.sidebar .sidebar-menu li a.text-danger { color: #ffd6d6 !important; }
+/* Render logout item with high contrast in sidebar menu. */
+.sidebar .sidebar-menu li a.text-danger {
+    background: #fffef9 !important;
+    color: #b02a2a !important;
+    border: 2px solid var(--hd-ink);
+    margin-top: 6px;
+}
 .sidebar .sidebar-menu li a.text-danger:hover {
     background: var(--hd-red) !important;
-    color: #fff !important;
+    color: #fffef9 !important;
 }
 
 .sidebar .sidebar-menu li.sidebar-heading {
@@ -796,8 +990,8 @@ nav.navbar {
     top: -100px;
     left: 16px;
     z-index: 9999;
-    background: var(--hd-blue);
-    color: #fff !important;
+    background: #1f5488 !important;
+    color: #fffef9 !important;
     font-family: var(--hd-font);
     font-weight: 700;
     padding: 0.6rem 1.1rem;
@@ -1027,12 +1221,12 @@ html body .feature-icon {
     box-shadow: var(--hd-shadow-sm) !important;
 }
 
-/* Navbar landing */
-html body .navbar-brand {
+/* Keep header brand white above blue navbar background. */
+html body .navbar .navbar-brand {
     font-family: var(--hd-font) !important;
     background: none !important;
-    -webkit-text-fill-color: var(--hd-ink) !important;
-    color: var(--hd-ink) !important;
+    -webkit-text-fill-color: #fffef9 !important;
+    color: #fffef9 !important;
 }
 
 html body .nav-link {

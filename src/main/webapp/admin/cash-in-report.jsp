@@ -60,7 +60,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link href="<%= request.getContextPath() %>/assets/css/style.css" rel="stylesheet">
     <link href="<%= request.getContextPath() %>/assets/css/handdrawn.css" rel="stylesheet">
-    <link rel="icon" type="image/svg+xml" href="<%= request.getContextPath() %>/assets/img/favicon.svg?v=4">
+    <link rel="icon" type="image/svg+xml" href="<%= request.getContextPath() %>/assets/img/favicon.svg?v=5">
     <style>
         .cashin-stat-card {
             border-radius: 14px;

@@ -27,7 +27,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link href="../assets/css/style.css" rel="stylesheet">
-    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg?v=4">
+    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg?v=5">
 <link href="../assets/css/handdrawn.css" rel="stylesheet">
 </head>
 <body>

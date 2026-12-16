@@ -13,13 +13,13 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link href="../assets/css/style.css" rel="stylesheet">
-    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg?v=4">
+    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg?v=5">
     <link href="../assets/css/handdrawn.css" rel="stylesheet">
     <style>
         .auth-card { border: none; border-radius: 20px; overflow: hidden; }
-        .auth-header { background: linear-gradient(135deg, #4A90D9 0%, #7BC67E 100%); color: #fff; padding: 2rem; text-align: center; }
+        .auth-header { background: linear-gradient(135deg, #2c6ba8 0%, #256c85 100%); color: #fff; padding: 2rem; text-align: center; }
         .auth-body { padding: 2rem; }
-        .btn-brand { background: linear-gradient(135deg, #4A90D9 0%, #357ABD 100%); border: none; border-radius: 12px; padding: .75rem; font-weight: 700; }
+        .btn-brand { background: linear-gradient(135deg, #2c6ba8 0%, #1f5488 100%); border: none; border-radius: 12px; padding: .75rem; font-weight: 700; }
     </style>
 </head>
 <body class="auth-page">
@@ -55,7 +55,7 @@
                         </form>
 
                         <div class="text-center mt-3">
-                            <a href="../login" class="text-muted text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Kembali ke Masuk</a>
+                            <a href="<%= request.getContextPath() %>/LoginServlet" class="text-decoration-none fw-semibold"><i class="bi bi-arrow-left me-1"></i>Kembali ke Masuk</a>
                         </div>
                     </div>
                 </div>

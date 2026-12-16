@@ -26,10 +26,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gamification - Admin Exatuy</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link href="../assets/css/style.css" rel="stylesheet">
-    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg?v=3">
+    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg?v=5">
 <link href="../assets/css/handdrawn.css" rel="stylesheet">
 </head>
 <body>
@@ -172,11 +172,11 @@
                                     <tr>
                                         <td>
                                             <% if (rank == 1) { %>
-                                            <span class="badge bg-warning text-dark">🥆 <%= rank %></span>
+                                            <span class="badge bg-warning text-dark"><i class="bi bi-trophy-fill me-1"></i><%= rank %></span>
                                             <% } else if (rank == 2) { %>
-                                            <span class="badge bg-secondary">🥈 <%= rank %></span>
+                                            <span class="badge bg-secondary"><i class="bi bi-award-fill me-1"></i><%= rank %></span>
                                             <% } else if (rank == 3) { %>
-                                            <span class="badge bg-danger">🥉 <%= rank %></span>
+                                            <span class="badge bg-danger"><i class="bi bi-award me-1"></i><%= rank %></span>
                                             <% } else { %>
                                             <span class="badge bg-light text-dark">#<%= rank %></span>
                                             <% } %>
@@ -353,7 +353,7 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             let totalPoints = 0;
