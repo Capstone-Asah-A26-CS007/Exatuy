@@ -117,4 +117,12 @@ class CertificateServletTest {
         String header = new String(bytesOut.toByteArray(), 0, Math.min(8, bytesOut.size()), StandardCharsets.US_ASCII);
         assertTrue(header.startsWith("%PDF-"), "Expected valid PDF header, got: " + header);
     }
+
+    @Test
+    void signatureLoaderRejectsTraversalAndMissingPathsSafely() {
+        assertNull(servlet.loadSignatureImage("../etc/passwd"));
+        assertNull(servlet.loadSignatureImage("/etc/passwd"));
+        assertNull(servlet.loadSignatureImage("uploads/signatures/../../../etc/passwd"));
+        assertNull(servlet.loadSignatureImage("uploads/signatures/does-not-exist.png"));
+    }
 }

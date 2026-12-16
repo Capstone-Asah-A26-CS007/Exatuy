@@ -156,6 +156,27 @@ public class AiServiceClient {
     }
 
     /**
+     * POST /api/ai/grade-essay — penilaian jawaban esai berbasis AI.
+     */
+    public JsonObject gradeEssay(String question, String studentAnswer, String correctAnswer,
+                                 String subject, String gradeLevel)
+            throws IOException, InterruptedException {
+        JsonObject body = new JsonObject();
+        if (question != null) {
+            body.addProperty("question", question);
+        }
+        body.addProperty("student_answer", studentAnswer != null ? studentAnswer : "");
+        body.addProperty("correct_answer", correctAnswer != null ? correctAnswer : "");
+        if (subject != null && !subject.isBlank()) {
+            body.addProperty("subject", subject);
+        }
+        if (gradeLevel != null && !gradeLevel.isBlank()) {
+            body.addProperty("grade_level", gradeLevel);
+        }
+        return post("/api/ai/grade-essay", body);
+    }
+
+    /**
      * POST /api/ai/sentiment — label sentimen ulasan siswa (item #4).
      */
     public JsonObject sentiment(List<String> texts, Integer studentId)

@@ -27,6 +27,7 @@ public class Question {
 
     // Quiz enhancement fields
     private String explanation; // explanation for the correct answer
+    private String questionType; // multiple_choice or essay
     private Integer totalAttempts; // number of times this question was answered
     private Integer correctAttempts; // number of times answered correctly
     private Double difficultyIndex; // calculated difficulty (0.0 = easy, 1.0 = hard)
@@ -164,6 +165,24 @@ public class Question {
 
     public void setExplanation(String explanation) {
         this.explanation = explanation;
+    }
+
+    public String getQuestionType() {
+        return questionType;
+    }
+
+    public void setQuestionType(String questionType) {
+        this.questionType = questionType;
+    }
+
+    public boolean isEssay() {
+        if (questionType != null && !questionType.isBlank()) {
+            String lower = questionType.toLowerCase(java.util.Locale.ROOT);
+            return lower.contains("essay") || lower.contains("esai");
+        }
+        return (optionA == null || optionA.isBlank())
+                && correctAnswer != null
+                && !correctAnswer.trim().matches("(?i)[ABCD]");
     }
 
     public Integer getTotalAttempts() {

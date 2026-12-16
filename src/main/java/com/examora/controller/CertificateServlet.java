@@ -10,6 +10,7 @@ import com.itextpdf.text.Document;
 import com.itextpdf.text.Element;
 import com.itextpdf.text.Font;
 import com.itextpdf.text.FontFactory;
+import com.itextpdf.text.Image;
 import com.itextpdf.text.PageSize;
 import com.itextpdf.text.Paragraph;
 import com.itextpdf.text.Phrase;
@@ -27,6 +28,9 @@ import jakarta.servlet.http.HttpSession;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.sql.SQLException;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -144,6 +148,7 @@ public class CertificateServlet extends HttpServlet {
         String orgUrl = nonEmpty(branding.get("transcript_org_url"), "");
         String signerName = nonEmpty(branding.get("transcript_signer_name"), "Pengelola Program");
         String signerTitle = nonEmpty(branding.get("transcript_signer_title"), "Koordinator Akademik");
+        String signaturePath = nonEmpty(branding.get("transcript_signature_path"), "");
 
         doc.open();
 
@@ -233,12 +238,23 @@ public class CertificateServlet extends HttpServlet {
         rightCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
         Paragraph pSignLabel = new Paragraph("Disahkan oleh,", signTitleFont);
         pSignLabel.setAlignment(Element.ALIGN_RIGHT);
-        pSignLabel.setSpacingAfter(22);
+
+        Image signatureImage = loadSignatureImage(signaturePath);
+        if (signatureImage != null) {
+            pSignLabel.setSpacingAfter(6);
+            rightCell.addElement(pSignLabel);
+            signatureImage.scaleToFit(120f, 42f);
+            signatureImage.setAlignment(Element.ALIGN_RIGHT);
+            rightCell.addElement(signatureImage);
+        } else {
+            pSignLabel.setSpacingAfter(22);
+            rightCell.addElement(pSignLabel);
+        }
+
         Paragraph pSignName = new Paragraph(signerName, signNameFont);
         pSignName.setAlignment(Element.ALIGN_RIGHT);
         Paragraph pSignRole = new Paragraph(signerTitle, signTitleFont);
         pSignRole.setAlignment(Element.ALIGN_RIGHT);
-        rightCell.addElement(pSignLabel);
         rightCell.addElement(pSignName);
         rightCell.addElement(pSignRole);
         footer.addCell(rightCell);
@@ -248,6 +264,32 @@ public class CertificateServlet extends HttpServlet {
         doc.add(frame);
         doc.close();
         return out.toByteArray();
+    }
+
+    Image loadSignatureImage(String signaturePath) {
+        if (signaturePath == null || signaturePath.isBlank()) {
+            return null;
+        }
+        String cleaned = signaturePath.trim().replace('\\', '/');
+        if (cleaned.contains("..") || cleaned.startsWith("/") || !cleaned.startsWith("uploads/signatures/")) {
+            return null;
+        }
+        String relativeInsideUploads = cleaned.substring("uploads/".length());
+        Path[] candidates = new Path[]{
+                Paths.get("/app/uploads").resolve(relativeInsideUploads).normalize(),
+                Paths.get(cleaned).toAbsolutePath().normalize()
+        };
+        for (Path candidate : candidates) {
+            if (Files.isRegularFile(candidate) && Files.isReadable(candidate)) {
+                try {
+                    return Image.getInstance(Files.readAllBytes(candidate));
+                } catch (Exception e) {
+                    LOGGER.log(Level.WARNING, "Signature image unreadable, falling back to text-only", e);
+                    return null;
+                }
+            }
+        }
+        return null;
     }
 
     private static String nonEmpty(String value, String fallback) {

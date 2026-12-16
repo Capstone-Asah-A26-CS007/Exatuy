@@ -30,8 +30,19 @@
     int timeoutCount = statusCounts != null && statusCounts.containsKey("timeout") ? statusCounts.get("timeout") : 0;
     int inProgressCount = statusCounts != null && statusCounts.containsKey("in_progress") ? statusCounts.get("in_progress") : 0;
     int retakeCount = 0;
-    if (submissions != null) { for (Submission s : submissions) { if (s.getIsRetake() != null && s.getIsRetake()) retakeCount++; } }
-    if (timeoutSubmissions != null) { for (Submission s : timeoutSubmissions) { if (s.getIsRetake() != null && s.getIsRetake()) retakeCount++; } }
+    int needsReviewCount = 0;
+    if (submissions != null) {
+        for (Submission s : submissions) {
+            if (s.getIsRetake() != null && s.getIsRetake()) retakeCount++;
+            if (s.isNeedsReview()) needsReviewCount++;
+        }
+    }
+    if (timeoutSubmissions != null) {
+        for (Submission s : timeoutSubmissions) {
+            if (s.getIsRetake() != null && s.getIsRetake()) retakeCount++;
+            if (s.isNeedsReview()) needsReviewCount++;
+        }
+    }
 %>
 <!DOCTYPE html>
 <html lang="id">
@@ -128,6 +139,14 @@
                         </div>
                     </div>
                 </div>
+                <div class="col">
+                    <div class="card bg-warning text-dark">
+                        <div class="card-body">
+                            <h6 class="card-title mb-0"><i class="bi bi-exclamation-triangle-fill me-1"></i>Perlu Review</h6>
+                            <h2 class="mb-0"><%= needsReviewCount %></h2>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!-- Timeout Submissions Section -->
@@ -157,22 +176,36 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <% for (Submission sub : timeoutSubmissions) { %>
-                                <tr class="<%= sub.getIsRetake() != null && sub.getIsRetake() ? "table-info" : "" %>">
+                                <% for (Submission sub : timeoutSubmissions) {
+                                    boolean subNeedsReview = sub.isNeedsReview();
+                                    boolean subAiGraded = sub.isAiGraded();
+                                %>
+                                <tr class="<%= subNeedsReview ? "table-warning" : (sub.getIsRetake() != null && sub.getIsRetake() ? "table-info" : "") %>">
                                     <td>#<%= sub.getId() %></td>
                                     <td>
                                         <%= ValidationUtil.sanitizeHtml(sub.getUserName() != null ? sub.getUserName() : "-") %>
                                         <% if (sub.getIsRetake() != null && sub.getIsRetake()) { %>
-                                        <span class="badge bg-info ms-1"><i class="bi bi-arrow-repeat"></i> Retake</span>
+                                        <span class="badge bg-info text-dark ms-1"><i class="bi bi-arrow-repeat"></i> Retake</span>
+                                        <% } %>
+                                        <% if (subAiGraded) { %>
+                                        <span class="badge bg-info text-dark ms-1"><i class="bi bi-stars me-1"></i>Dinilai AI</span>
+                                        <% } %>
+                                        <% if (subNeedsReview) { %>
+                                        <span class="badge bg-warning text-dark ms-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>Perlu Review</span>
                                         <% } %>
                                     </td>
                                     <td><%= ValidationUtil.sanitizeHtml(sub.getUserEmail() != null ? sub.getUserEmail() : "-") %></td>
                                     <td><%= sub.getStartedAt() != null ? sub.getStartedAt().toString() : "-" %></td>
-                                    <td><span class="badge bg-warning">Timeout</span></td>
+                                    <td>
+                                        <span class="badge bg-warning text-dark">Timeout</span>
+                                        <% if (subNeedsReview) { %>
+                                        <span class="badge bg-danger ms-1">Perlu Review</span>
+                                        <% } %>
+                                    </td>
                                     <td>
                                         <a href="../AdminServlet?action=editScore&submissionId=<%= sub.getId() %>"
-                                           class="btn btn-sm btn-outline-primary me-1">
-                                            <i class="bi bi-pencil-square"></i> Edit Nilai
+                                           class="btn btn-sm <%= subNeedsReview ? "btn-warning text-dark" : "btn-outline-primary" %> me-1">
+                                            <i class="bi bi-pencil-square"></i> <%= subNeedsReview ? "Review Nilai" : "Edit Nilai" %>
                                         </a>
                                         <button class="btn btn-sm btn-outline-warning" onclick="resetSubmission(<%= sub.getId() %>, <%= quiz.getId() %>, '<%= ValidationUtil.sanitizeHtml(ValidationUtil.sanitizeJs(sub.getUserName() != null ? sub.getUserName() : "Peserta")) %>')">
                                             <i class="bi bi-arrow-clockwise me-1"></i>Reset
@@ -192,14 +225,24 @@
             <% } %>
 
             <!-- Completed Submissions -->
-            <div class="card">
-                <div class="card-header">
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <h5 class="mb-0"><i class="bi bi-check2-circle me-2"></i>Peserta Selesai (<%= submissions != null ? submissions.size() : 0 %>)</h5>
+                    <% if (needsReviewCount > 0) { %>
+                    <div class="btn-group btn-group-sm" role="group" aria-label="Filter review">
+                        <button type="button" class="btn btn-outline-secondary active" id="filterAllBtn" onclick="filterCompletedRows(false)">
+                            Semua
+                        </button>
+                        <button type="button" class="btn btn-outline-warning text-dark" id="filterReviewBtn" onclick="filterCompletedRows(true)">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>Perlu Review (<%= needsReviewCount %>)
+                        </button>
+                    </div>
+                    <% } %>
                 </div>
                 <div class="card-body p-0">
                     <% if (submissions != null && !submissions.isEmpty()) { %>
                     <div class="table-responsive">
-                        <table class="table table-hover mb-0">
+                        <table class="table table-hover mb-0" id="completedSubmissionsTable">
                             <thead>
                                 <tr>
                                     <th>Rank</th>
@@ -214,13 +257,17 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <% int rank = 1; for (Submission sub : submissions) { %>
-                                <tr class="<%= sub.getIsRetake() != null && sub.getIsRetake() ? "table-info" : "" %>">
+                                <% int rank = 1; for (Submission sub : submissions) {
+                                    boolean subNeedsReview = sub.isNeedsReview();
+                                    boolean subAiGraded = sub.isAiGraded();
+                                %>
+                                <tr class="<%= subNeedsReview ? "table-warning" : (sub.getIsRetake() != null && sub.getIsRetake() ? "table-info" : "") %>"
+                                    data-needs-review="<%= subNeedsReview %>">
                                     <td><%= rank++ %></td>
                                     <td>
                                         <%= ValidationUtil.sanitizeHtml(sub.getUserName() != null ? sub.getUserName() : "-") %>
                                         <% if (sub.getIsRetake() != null && sub.getIsRetake()) { %>
-                                        <span class="badge bg-info ms-1"><i class="bi bi-arrow-repeat"></i> Retake</span>
+                                        <span class="badge bg-info text-dark ms-1"><i class="bi bi-arrow-repeat"></i> Retake</span>
                                         <% } %>
                                     </td>
                                     <td><%= ValidationUtil.sanitizeHtml(sub.getUserEmail() != null ? sub.getUserEmail() : "-") %></td>
@@ -234,11 +281,17 @@
                                     <td><%= sub.getFormattedTimeSpent() %></td>
                                     <td>
                                         <span class="badge bg-success">Selesai</span>
+                                        <% if (subAiGraded) { %>
+                                        <span class="badge bg-info text-dark ms-1"><i class="bi bi-stars me-1"></i>Dinilai AI</span>
+                                        <% } %>
+                                        <% if (subNeedsReview) { %>
+                                        <span class="badge bg-warning text-dark ms-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>Perlu Review</span>
+                                        <% } %>
                                     </td>
                                     <td>
                                         <a href="../AdminServlet?action=editScore&submissionId=<%= sub.getId() %>"
-                                           class="btn btn-sm btn-outline-primary me-1">
-                                            <i class="bi bi-pencil-square"></i> Edit Nilai
+                                           class="btn btn-sm <%= subNeedsReview ? "btn-warning text-dark" : "btn-outline-primary" %> me-1">
+                                            <i class="bi bi-pencil-square"></i> <%= subNeedsReview ? "Review Nilai" : "Edit Nilai" %>
                                         </a>
                                         <button class="btn btn-sm btn-outline-danger" onclick="resetSubmission(<%= sub.getId() %>, <%= quiz.getId() %>, '<%= ValidationUtil.sanitizeHtml(ValidationUtil.sanitizeJs(sub.getUserName() != null ? sub.getUserName() : "Peserta")) %>')">
                                             <i class="bi bi-arrow-clockwise me-1"></i>Reset
@@ -285,6 +338,20 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        function filterCompletedRows(onlyNeedsReview) {
+            const rows = document.querySelectorAll('#completedSubmissionsTable tbody tr');
+            rows.forEach(row => {
+                const needsReview = row.getAttribute('data-needs-review') === 'true';
+                row.style.display = (!onlyNeedsReview || needsReview) ? '' : 'none';
+            });
+            const allBtn = document.getElementById('filterAllBtn');
+            const reviewBtn = document.getElementById('filterReviewBtn');
+            if (allBtn && reviewBtn) {
+                allBtn.classList.toggle('active', !onlyNeedsReview);
+                reviewBtn.classList.toggle('active', onlyNeedsReview);
+            }
+        }
+
         function confirmResetAll() {
             return confirm('Apakah Anda yakin ingin mereset SEMUA submission timeout? Peserta akan dapat mengerjakan quiz kembali.');
         }

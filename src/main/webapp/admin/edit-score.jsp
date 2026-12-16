@@ -137,9 +137,15 @@
                                     <td class="text-muted">Status:</td>
                                     <td>
                                         <% if ("timeout".equals(submission.getStatus())) { %>
-                                        <span class="badge bg-warning">Timeout</span>
+                                        <span class="badge bg-warning text-dark">Timeout</span>
                                         <% } else { %>
                                         <span class="badge bg-success">Selesai</span>
+                                        <% } %>
+                                        <% if (submission.isAiGraded()) { %>
+                                        <span class="badge bg-info text-dark ms-1"><i class="bi bi-stars me-1"></i>Dinilai AI</span>
+                                        <% } %>
+                                        <% if (submission.isNeedsReview()) { %>
+                                        <span class="badge bg-warning text-dark ms-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>Perlu Review</span>
                                         <% } %>
                                     </td>
                                 </tr>
@@ -195,14 +201,27 @@
                                     String selectedAnswer = (String) q.get("selectedAnswer");
                                     Boolean isCorrect = (Boolean) q.get("isCorrect");
                                     Boolean answered = (Boolean) q.get("answered");
+                                    String questionType = (String) q.get("questionType");
+                                    Double aiScore = (Double) q.get("aiScore");
+                                    String aiReason = (String) q.get("aiReason");
+                                    Boolean ansNeedsReviewObj = (Boolean) q.get("needsReview");
+                                    boolean ansNeedsReview = Boolean.TRUE.equals(ansNeedsReviewObj);
+                                    boolean isEssay = (questionType != null && (questionType.toLowerCase().contains("essay") || questionType.toLowerCase().contains("esai")))
+                                            || ((optionA == null || optionA.isEmpty()) && (aiReason != null || (correctAnswer != null && !correctAnswer.trim().matches("(?i)[ABCD]"))));
 
                                     boolean currentlyCorrect = answered != null && answered && isCorrect != null && isCorrect;
                                     boolean wasAnswered = answered != null && answered;
                             %>
-                            <div class="card mb-3 <%= wasAnswered ? (currentlyCorrect ? "border-success" : "border-danger") : "border-warning" %>">
-                                <div class="card-header py-2 d-flex justify-content-between align-items-center bg-light">
+                            <div class="card mb-3 <%= ansNeedsReview ? "border-warning" : (wasAnswered ? (currentlyCorrect ? "border-success" : "border-danger") : "border-warning") %>">
+                                <div class="card-header py-2 d-flex justify-content-between align-items-center flex-wrap gap-2 bg-light">
                                     <span class="fw-bold">
                                         <%= qNo %>. <%= ValidationUtil.sanitizeHtml(questionText) %>
+                                        <% if (isEssay) { %>
+                                        <span class="badge bg-info text-dark ms-1">Esai</span>
+                                        <% } %>
+                                        <% if (ansNeedsReview) { %>
+                                        <span class="badge bg-warning text-dark ms-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>Perlu Review</span>
+                                        <% } %>
                                     </span>
                                     <span class="badge <%= wasAnswered ? (currentlyCorrect ? "bg-success" : "bg-danger") : "bg-warning text-dark" %>">
                                         <%= wasAnswered ? (currentlyCorrect ? "Benar" : "Salah") : "Tidak Dijawab" %>
@@ -215,6 +234,29 @@
                                     </div>
                                     <% } %>
 
+                                    <% if (isEssay) { %>
+                                    <div class="p-3 mb-2 rounded border bg-light">
+                                        <div class="mb-2">
+                                            <strong>Jawaban Esai Peserta:</strong>
+                                            <div class="mt-1"><%= wasAnswered ? ValidationUtil.sanitizeHtml(selectedAnswer) : "<span class='text-muted'>Tidak dijawab</span>" %></div>
+                                        </div>
+                                        <div class="mb-2">
+                                            <strong>Kunci Jawaban:</strong>
+                                            <div class="mt-1 text-success"><%= ValidationUtil.sanitizeHtml(correctAnswer != null ? correctAnswer : "-") %></div>
+                                        </div>
+                                        <% if (aiScore != null || (aiReason != null && !aiReason.isEmpty())) { %>
+                                        <div class="mt-2 pt-2 border-top">
+                                            <span class="badge bg-info text-dark me-2"><i class="bi bi-stars me-1"></i>Penilaian AI</span>
+                                            <% if (aiScore != null) { %>
+                                            <span class="badge bg-secondary me-2">Skor AI: <%= String.format(java.util.Locale.US, "%.0f", aiScore) %>/100</span>
+                                            <% } %>
+                                            <% if (aiReason != null && !aiReason.isEmpty()) { %>
+                                            <div class="small text-dark mt-1"><%= ValidationUtil.sanitizeHtml(aiReason) %></div>
+                                            <% } %>
+                                        </div>
+                                        <% } %>
+                                    </div>
+                                    <% } else { %>
                                     <% for (String opt : new String[]{"A", "B", "C", "D"}) {
                                         String optText = opt.equals("A") ? optionA : opt.equals("B") ? optionB :
                                                         opt.equals("C") ? optionC : optionD;
@@ -235,6 +277,7 @@
                                         <strong><%= opt %>.</strong> <%= ValidationUtil.sanitizeHtml(optText) %>
                                         <%= optIcon %><%= optBadge %>
                                     </div>
+                                    <% } %>
                                     <% } %>
 
                                     <% if (wasAnswered) { %>
