@@ -5,6 +5,8 @@
 <%@ page import="com.examora.model.Submission" %>
 <%@ page import="com.examora.model.InformationBoard" %>
 <%@ page import="com.examora.model.CustomPage" %>
+<%@ page import="com.examora.model.Achievement" %>
+<%@ page import="com.examora.model.UserAchievement" %>
 <%@ page import="com.examora.service.ChatService" %>
 <%@ page import="com.examora.dao.SettingsDAO" %>
 <%@ page import="java.util.List" %>
@@ -25,6 +27,16 @@
     List<Submission> recentSubmissions = (List<Submission>) request.getAttribute("recentSubmissions");
     List<InformationBoard> informationBoards = (List<InformationBoard>) request.getAttribute("informationBoards");
     List<CustomPage> customPages = (List<CustomPage>) request.getAttribute("customPages");
+    @SuppressWarnings("unchecked")
+    List<UserAchievement> recentAchievements = (List<UserAchievement>) request.getAttribute("recentAchievements");
+    Integer achievementCountObj = (Integer) request.getAttribute("achievementCount");
+    Integer achievementPointsObj = (Integer) request.getAttribute("achievementPoints");
+    int achievementCount = achievementCountObj != null ? achievementCountObj : 0;
+    int achievementPoints = achievementPointsObj != null ? achievementPointsObj : 0;
+    boolean certificateEligible = Boolean.TRUE.equals(request.getAttribute("certificateEligible"));
+    @SuppressWarnings("unchecked")
+    List<String> eligibleSubjects = (List<String>) request.getAttribute("eligibleSubjects");
+    if (eligibleSubjects == null) eligibleSubjects = java.util.Collections.emptyList();
     String success = (String) request.getAttribute("success");
     String flashSuccess = (String) session.getAttribute("flashSuccess");
     if (flashSuccess != null) { session.removeAttribute("flashSuccess"); success = flashSuccess; }
@@ -81,10 +93,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - Exatuy</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link href="../assets/css/style.css" rel="stylesheet">
-    <link rel="icon" type="image/svg+xml" type="image/svg+xml" href="../assets/img/favicon.svg?v=3">
+    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg?v=5">
 <link href="../assets/css/handdrawn.css" rel="stylesheet">
 </head>
 <body>
@@ -136,7 +148,7 @@
                         </button>
                     </div>
                     <div class="col-md-4 text-end">
-                        <i class="bi bi-mortarboard-fill" style="font-size: 4rem; opacity: 0.3;"></i>
+                        <img src="../assets/img/logo-icon.svg?v=5" alt="Exatuy" style="width: 64px; height: 64px;">
                     </div>
                 </div>
             </div>
@@ -437,6 +449,88 @@
         </div>
     </div>
 
+    <!-- Achievements and Certificate Eligibility Section -->
+    <div class="container pb-2">
+        <div class="row g-4">
+            <div class="<%= certificateEligible || !eligibleSubjects.isEmpty() ? "col-lg-7" : "col-12" %>">
+                <div class="card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-award text-primary fs-5"></i>
+                            <h5 class="mb-0">Achievement Terbaru</h5>
+                            <span class="badge bg-warning text-dark"><%= achievementPoints %> pts</span>
+                        </div>
+                        <a href="../AchievementServlet?action=mine" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-grid me-1"></i>Lihat Semua (<%= achievementCount %>)
+                        </a>
+                    </div>
+                    <div class="card-body">
+                        <% if (recentAchievements != null && !recentAchievements.isEmpty()) { %>
+                        <div class="list-group list-group-flush">
+                            <% for (UserAchievement ua : recentAchievements) {
+                                Achievement a = ua.getAchievement();
+                                if (a == null) continue;
+                                String iconCls = (a.getIcon() != null && a.getIcon().startsWith("bi-")) ? a.getIcon() : "bi-award";
+                            %>
+                            <div class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center gap-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge bg-primary"><i class="bi <%= ValidationUtil.sanitizeHtml(iconCls) %>"></i></span>
+                                    <div>
+                                        <div class="fw-semibold small"><%= ValidationUtil.sanitizeHtml(a.getName()) %></div>
+                                        <small class="text-muted"><%= ValidationUtil.sanitizeHtml(a.getDescription()) %></small>
+                                    </div>
+                                </div>
+                                <span class="badge bg-warning text-dark flex-shrink-0">+<%= a.getPoints() != null ? a.getPoints() : 0 %> pts</span>
+                            </div>
+                            <% } %>
+                        </div>
+                        <% } else { %>
+                        <div class="text-center py-3 text-muted">
+                            <i class="bi bi-award fs-2 d-block mb-2"></i>
+                            <div class="small">Belum ada lencana. Selesaikan kuis untuk mengumpulkan achievement.</div>
+                        </div>
+                        <% } %>
+                    </div>
+                </div>
+            </div>
+
+            <% if (certificateEligible || !eligibleSubjects.isEmpty()) { %>
+            <div class="col-lg-5">
+                <div class="card h-100">
+                    <div class="card-header d-flex align-items-center gap-2">
+                        <i class="bi bi-patch-check-fill text-success fs-5"></i>
+                        <h5 class="mb-0">Sertifikat Kelulusan</h5>
+                    </div>
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <div>
+                            <p class="small text-muted mb-3">
+                                Selamat! Anda telah menyelesaikan semua kuis yang ditetapkan dan berhak mengunduh sertifikat resmi.
+                            </p>
+                        </div>
+                        <div class="d-flex flex-column gap-2">
+                            <% if (certificateEligible) { %>
+                            <a href="../CertificateServlet" class="btn btn-success w-100">
+                                <i class="bi bi-download me-2"></i>Unduh Sertifikat
+                            </a>
+                            <% } %>
+                            <% if (!eligibleSubjects.isEmpty()) { %>
+                            <div class="d-flex flex-wrap gap-1 pt-1">
+                                <% for (String subj : eligibleSubjects) { %>
+                                <a href="../CertificateServlet?subject=<%= java.net.URLEncoder.encode(subj, "UTF-8") %>"
+                                   class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-file-earmark-pdf me-1"></i><%= ValidationUtil.sanitizeHtml(subj) %>
+                                </a>
+                                <% } %>
+                            </div>
+                            <% } %>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <% } %>
+        </div>
+    </div>
+
     <!-- Testimonial Form -->
     <div class="container py-4">
         <div class="card border-0 shadow-sm rounded-4">
@@ -517,7 +611,7 @@
         </div>
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
     <!-- Floating Chatbot Launcher + Modal Tanya Kakak Tutor AI (FR-005 #2) -->
     <button type="button"

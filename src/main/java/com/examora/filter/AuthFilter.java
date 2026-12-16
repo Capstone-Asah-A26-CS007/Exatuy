@@ -64,8 +64,8 @@ public class AuthFilter implements Filter {
             return;
         }
 
-        // Check admin access
-        if (isAdminPath(path) && !user.isAdmin()) {
+        // Block participant access to admin paths, except read-only AchievementServlet GET action=mine.
+        if (isAdminPath(path) && !isParticipantAllowedAchievementRequest(path, httpRequest) && !user.isAdmin()) {
             httpResponse.sendError(HttpServletResponse.SC_FORBIDDEN, "Access denied");
             return;
         }
@@ -92,6 +92,13 @@ public class AuthFilter implements Filter {
         }
 
         return false;
+    }
+
+    // Allow authenticated participants to open only their own GET achievements page.
+    private boolean isParticipantAllowedAchievementRequest(String path, HttpServletRequest request) {
+        return "/AchievementServlet".equals(path)
+                && "GET".equalsIgnoreCase(request.getMethod())
+                && "mine".equals(request.getParameter("action"));
     }
 
     private boolean isAdminPath(String path) {

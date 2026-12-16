@@ -84,19 +84,20 @@
 
     String[][] _navMenu = {
             {_navCtx + "/ExamServlet?action=dashboard", "Dashboard", "bi-speedometer2", _navADashboard ? "1" : "0"},
-            {_navCtx + "/ExamServlet?action=list", "Quiz Tersedia", "bi-pencil-square", _navAQuiz ? "1" : "0"},
+            {_navCtx + "/ExamServlet?action=list", "Quiz", "bi-pencil-square", _navAQuiz ? "1" : "0"},
             {_navCtx + "/MateriServlet", "Materi", "bi-book", _navUri.contains("/MateriServlet") ? "1" : "0"},
             {_navCtx + "/AttendanceServlet?action=view", "Absensi", "bi-check2-square", _navUri.contains("/AttendanceServlet") ? "1" : "0"},
+            {_navCtx + "/AchievementServlet?action=mine", "Achievement", "bi-award", _navUri.contains("/AchievementServlet") ? "1" : "0"},
             {_navCtx + "/ExamServlet?action=history", "Riwayat", "bi-clock-history", _navAHistory ? "1" : "0"},
-            {_navCtx + "/TranscriptServlet?action=mine", "Transcript Nilai", "bi-card-list", _navUri.contains("/TranscriptServlet") ? "1" : "0"}
+            {_navCtx + "/TranscriptServlet?action=mine", "Transcript", "bi-card-list", _navUri.contains("/TranscriptServlet") ? "1" : "0"}
     };
 %>
 <% if (_navUser != null) { %>
 <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
-<nav class="navbar navbar-expand-md navbar-dark bg-primary sticky-top">
-    <div class="container">
-        <a class="navbar-brand" href="<%= _navCtx %>/ExamServlet?action=dashboard">
-            <i class="bi bi-mortarboard-fill me-2"></i>Exatuy
+<nav class="navbar navbar-expand-xl navbar-dark bg-primary sticky-top">
+    <div class="container-fluid px-3">
+        <a class="navbar-brand d-inline-flex align-items-center" href="<%= _navCtx %>/ExamServlet?action=dashboard">
+            <img src="<%= _navCtx %>/assets/img/logo-icon.svg?v=5" alt="Exatuy" class="brand-mark-badge me-2">Exatuy
         </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#studentNavbar"
                 aria-controls="studentNavbar" aria-expanded="false" aria-label="Buka menu">
@@ -139,7 +140,7 @@
                 <li class="nav-item">
                     <a class="nav-link" href="<%= _navCtx %>/GMeetServlet"
                        title="Lihat halaman sesi Google Meet">
-                        <i class="bi bi-<%= _navIsMeet ? "camera-video" : "google" %> me-1"></i><%= _navIsMeet ? "Google Meet" : "Google Drive" %>
+                        <i class="bi bi-<%= _navIsMeet ? "camera-video" : "google" %> me-1"></i><%= _navIsMeet ? "Meet" : "Drive" %>
                     </a>
                 </li>
                 <% } %>
@@ -147,8 +148,8 @@
                 <%@ include file="custom-menu-items.jspf" %>
             </ul>
 
-            <%-- Mobile: badge kuota, profil, logout di dalam daftar menu --%>
-            <ul class="navbar-nav d-md-none">
+            <%-- Mobile: quota badge, profile, and logout inside collapse menu. --%>
+            <ul class="navbar-nav d-xl-none">
                 <li class="nav-item"><hr class="my-2 border-light"></li>
                 <li class="nav-item mb-2">
                     <a href="<%= _navCtx %>/PaymentSettingsServlet?action=checkout"
@@ -165,23 +166,20 @@
                 </li>
             </ul>
 
-            <%-- Desktop: pill kuota + dropdown profil --%>
-            <div class="d-none d-md-flex align-items-center gap-3">
+            <%-- Desktop: compact quota pill and profile dropdown. --%>
+            <div class="d-none d-xl-flex align-items-center gap-2 ms-2 flex-shrink-0">
                 <a href="<%= _navCtx %>/PaymentSettingsServlet?action=checkout"
-                   class="quota-header-pill d-flex align-items-center gap-2 text-decoration-none px-3 py-1 rounded-pill"
-                   title="Saldo kuota aktif (maks. 12 poin) & reset tiap tanggal 1 pukul 00:00 WIB.">
-                    <span class="badge <%= _navQuotaClass %> rounded-pill px-2 py-1">
-                        <i class="bi bi-coin me-1"></i><%= _navQuota %> / <%= _navMaxQuota %> Poin
+                   class="quota-header-pill d-flex align-items-center gap-1 text-decoration-none px-2 py-1 rounded-pill"
+                   title="Saldo kuota aktif (maks. 12 poin) dan reset tiap tanggal 1 pukul 00:00 WIB.">
+                    <span class="badge <%= _navQuotaClass %> rounded-pill px-2 py-1" style="font-size:0.75rem;">
+                        <i class="bi bi-coin me-1"></i><%= _navQuota %> / <%= _navMaxQuota %>
                     </span>
-                    <small class="text-white d-none d-lg-inline" style="font-size:0.75rem; white-space:nowrap;">
-                        <i class="bi bi-arrow-clockwise me-1"></i>Reset: <span class="quota-reset-countdown">--</span>
-                    </small>
                 </a>
                 <div class="dropdown">
                     <a href="#" class="d-flex align-items-center text-white text-decoration-none dropdown-toggle"
                        data-bs-toggle="dropdown">
                         <i class="bi bi-person-circle me-1 fs-5"></i>
-                        <span><%= com.examora.util.ValidationUtil.sanitizeHtml(_navUser.getName()) %></span>
+                        <span class="text-truncate" style="max-width: 110px;"><%= com.examora.util.ValidationUtil.sanitizeHtml(_navUser.getName()) %></span>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li><a class="dropdown-item" href="<%= _navCtx %>/PaymentSettingsServlet?action=checkout">
