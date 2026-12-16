@@ -190,6 +190,22 @@ public class AiServiceClient {
     }
 
     /**
+     * GET /api/ai/sentiment/negative-feedback returns newest negative reviews for follow-up.
+     */
+    public JsonObject negativeFeedback(int limit, int offset) throws IOException, InterruptedException {
+        int safeLimit = Math.max(1, Math.min(100, limit));
+        int safeOffset = Math.max(0, offset);
+        String path = "/api/ai/sentiment/negative-feedback?limit=" + safeLimit + "&offset=" + safeOffset;
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + path))
+                .timeout(timeout)
+                .GET()
+                .build();
+        HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+        return parseBody(response);
+    }
+
+    /**
      * POST /api/ds/upload — unggah pembaruan dataset CSV/JSON analitik DS (FR-006).
      */
     public JsonObject uploadAnalyticsDataset(String fileName, byte[] fileBytes, String contentType)

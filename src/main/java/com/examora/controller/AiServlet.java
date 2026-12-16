@@ -97,6 +97,9 @@ public class AiServlet extends HttpServlet {
             } else if ("sentimentSummary".equals(action)) {
                 if (!requireAdmin(user, response)) return;
                 handleSentimentSummary(response, user);
+            } else if ("negativeFeedback".equals(action)) {
+                if (!requireAdmin(user, response)) return;
+                handleNegativeFeedback(request, response, user);
             } else {
                 sendError(response, HttpServletResponse.SC_BAD_REQUEST,
                         "Aksi GET tidak dikenal: " + action);
@@ -137,6 +140,9 @@ public class AiServlet extends HttpServlet {
             } else if ("sentimentSummary".equals(action)) {
                 if (!requireAdmin(user, response)) return;
                 handleSentimentSummary(response, user);
+            } else if ("negativeFeedback".equals(action)) {
+                if (!requireAdmin(user, response)) return;
+                handleNegativeFeedback(request, response, user);
             } else if ("uploadAnalytics".equals(action)) {
                 if (!requireAdmin(user, response)) return;
                 handleUploadAnalytics(request, response);
@@ -269,6 +275,28 @@ public class AiServlet extends HttpServlet {
             throws IOException, InterruptedException {
         JsonObject summary = sentimentSummaryService.getSummary(user.getId());
         write(response, summary);
+    }
+
+    // Call upstream negative-feedback endpoint first, then fall back to SentimentSummaryService.
+    private void handleNegativeFeedback(HttpServletRequest request, HttpServletResponse response, User user)
+            throws IOException, InterruptedException {
+        Integer limitParam = ValidationUtil.parseIntegerSafe(request.getParameter("limit"), 5);
+        Integer offsetParam = ValidationUtil.parseIntegerSafe(request.getParameter("offset"), 0);
+        int limit = Math.max(1, Math.min(50, limitParam != null ? limitParam : 5));
+        int offset = Math.max(0, offsetParam != null ? offsetParam : 0);
+
+        try {
+            JsonObject upstream = ai.negativeFeedback(limit, offset);
+            if (upstream != null && upstream.has("items") && upstream.get("items").isJsonArray()) {
+                respondSuccess(response, upstream);
+                return;
+            }
+        } catch (IOException e) {
+            LOGGER.log(Level.FINE, "Upstream negative-feedback unreachable, using DB fallback: " + e.getMessage());
+        }
+
+        JsonObject fallback = sentimentSummaryService.getNegativeFeedback(user.getId(), limit, offset);
+        write(response, fallback);
     }
 
     private void handleUploadAnalytics(HttpServletRequest request, HttpServletResponse response)
