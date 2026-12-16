@@ -183,10 +183,10 @@ public class SubmissionDAO {
      * Update submission (for completing)
      */
     public boolean update(Submission submission) throws SQLException {
-        String sql = "UPDATE submissions SET score = ?, total_questions = ?, correct_answers = ?, submitted_at = ?, time_spent = ?, status = ? WHERE id = ?";
-
+        String sqlWithAi = "UPDATE submissions SET score = ?, total_questions = ?, correct_answers = ?, " +
+                           "submitted_at = ?, time_spent = ?, status = ?, ai_graded = ?, needs_review = ? WHERE id = ?";
         try (Connection conn = DBUtil.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
+             PreparedStatement stmt = conn.prepareStatement(sqlWithAi)) {
 
             stmt.setDouble(1, submission.getScore());
             stmt.setInt(2, submission.getTotalQuestions());
@@ -194,9 +194,29 @@ public class SubmissionDAO {
             stmt.setTimestamp(4, submission.getSubmittedAt() != null ? Timestamp.valueOf(submission.getSubmittedAt()) : null);
             stmt.setInt(5, submission.getTimeSpent() != null ? submission.getTimeSpent() : 0);
             stmt.setString(6, submission.getStatus());
-            stmt.setInt(7, submission.getId());
+            stmt.setBoolean(7, submission.isAiGraded());
+            stmt.setBoolean(8, submission.isNeedsReview());
+            stmt.setInt(9, submission.getId());
 
             return stmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            if (!isUnknownColumnError(e)) {
+                throw e;
+            }
+            String fallbackSql = "UPDATE submissions SET score = ?, total_questions = ?, correct_answers = ?, submitted_at = ?, time_spent = ?, status = ? WHERE id = ?";
+            try (Connection conn = DBUtil.getConnection();
+                 PreparedStatement stmt = conn.prepareStatement(fallbackSql)) {
+
+                stmt.setDouble(1, submission.getScore());
+                stmt.setInt(2, submission.getTotalQuestions());
+                stmt.setInt(3, submission.getCorrectAnswers());
+                stmt.setTimestamp(4, submission.getSubmittedAt() != null ? Timestamp.valueOf(submission.getSubmittedAt()) : null);
+                stmt.setInt(5, submission.getTimeSpent() != null ? submission.getTimeSpent() : 0);
+                stmt.setString(6, submission.getStatus());
+                stmt.setInt(7, submission.getId());
+
+                return stmt.executeUpdate() > 0;
+            }
         }
     }
 
@@ -204,18 +224,77 @@ public class SubmissionDAO {
      * Save an answer
      */
     public boolean saveAnswer(Answer answer) throws SQLException {
-        String sql = "INSERT INTO answers (submission_id, question_id, selected_answer, is_correct) VALUES (?, ?, ?, ?) " +
-                     "ON DUPLICATE KEY UPDATE selected_answer = VALUES(selected_answer), is_correct = VALUES(is_correct)";
-
+        String sqlWithAi = "INSERT INTO answers (submission_id, question_id, selected_answer, is_correct, ai_score, ai_reason, needs_review) " +
+                           "VALUES (?, ?, ?, ?, ?, ?, ?) " +
+                           "ON DUPLICATE KEY UPDATE selected_answer = VALUES(selected_answer), is_correct = VALUES(is_correct), " +
+                           "ai_score = VALUES(ai_score), ai_reason = VALUES(ai_reason), needs_review = VALUES(needs_review)";
         try (Connection conn = DBUtil.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
+             PreparedStatement stmt = conn.prepareStatement(sqlWithAi)) {
 
             stmt.setInt(1, answer.getSubmissionId());
             stmt.setInt(2, answer.getQuestionId());
             stmt.setString(3, answer.getSelectedAnswer());
-            stmt.setBoolean(4, answer.getIsCorrect());
+            stmt.setBoolean(4, Boolean.TRUE.equals(answer.getIsCorrect()));
+            if (answer.getAiScore() != null) {
+                stmt.setDouble(5, answer.getAiScore());
+            } else {
+                stmt.setNull(5, Types.DECIMAL);
+            }
+            stmt.setString(6, answer.getAiReason());
+            stmt.setBoolean(7, answer.isNeedsReview());
 
             return stmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            if (!isUnknownColumnError(e)) {
+                throw e;
+            }
+            String fallbackSql = "INSERT INTO answers (submission_id, question_id, selected_answer, is_correct) VALUES (?, ?, ?, ?) " +
+                                 "ON DUPLICATE KEY UPDATE selected_answer = VALUES(selected_answer), is_correct = VALUES(is_correct)";
+            try (Connection conn = DBUtil.getConnection();
+                 PreparedStatement stmt = conn.prepareStatement(fallbackSql)) {
+
+                stmt.setInt(1, answer.getSubmissionId());
+                stmt.setInt(2, answer.getQuestionId());
+                stmt.setString(3, answer.getSelectedAnswer());
+                stmt.setBoolean(4, Boolean.TRUE.equals(answer.getIsCorrect()));
+
+                return stmt.executeUpdate() > 0;
+            }
+        }
+    }
+
+    /**
+     * Persist AI essay grading metadata on an existing answer row.
+     */
+    public boolean updateAnswerAiGrading(Integer submissionId, Integer questionId, boolean isCorrect,
+                                         Double aiScore, String aiReason, boolean needsReview) throws SQLException {
+        String sqlWithAi = "UPDATE answers SET is_correct = ?, ai_score = ?, ai_reason = ?, needs_review = ? " +
+                           "WHERE submission_id = ? AND question_id = ?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sqlWithAi)) {
+            stmt.setBoolean(1, isCorrect);
+            if (aiScore != null) {
+                stmt.setDouble(2, aiScore);
+            } else {
+                stmt.setNull(2, Types.DECIMAL);
+            }
+            stmt.setString(3, aiReason);
+            stmt.setBoolean(4, needsReview);
+            stmt.setInt(5, submissionId);
+            stmt.setInt(6, questionId);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            if (!isUnknownColumnError(e)) {
+                throw e;
+            }
+            String fallbackSql = "UPDATE answers SET is_correct = ? WHERE submission_id = ? AND question_id = ?";
+            try (Connection conn = DBUtil.getConnection();
+                 PreparedStatement stmt = conn.prepareStatement(fallbackSql)) {
+                stmt.setBoolean(1, isCorrect);
+                stmt.setInt(2, submissionId);
+                stmt.setInt(3, questionId);
+                return stmt.executeUpdate() > 0;
+            }
         }
     }
 
@@ -223,11 +302,27 @@ public class SubmissionDAO {
      * Get answers for a submission
      */
     public List<Answer> getAnswers(Integer submissionId) throws SQLException {
-        String sql = "SELECT a.*, q.question_text, q.image_path, q.correct_answer, " +
-                     "q.option_a, q.option_b, q.option_c, q.option_d, q.explanation " +
-                     "FROM answers a " +
-                     "LEFT JOIN questions q ON a.question_id = q.id " +
-                     "WHERE a.submission_id = ?";
+        String sqlWithType = "SELECT a.*, q.question_text, q.image_path, q.correct_answer, " +
+                             "q.option_a, q.option_b, q.option_c, q.option_d, q.explanation, q.question_type " +
+                             "FROM answers a " +
+                             "LEFT JOIN questions q ON a.question_id = q.id " +
+                             "WHERE a.submission_id = ?";
+        try {
+            return queryAnswers(sqlWithType, submissionId);
+        } catch (SQLException e) {
+            if (!isUnknownColumnError(e)) {
+                throw e;
+            }
+            String fallbackSql = "SELECT a.*, q.question_text, q.image_path, q.correct_answer, " +
+                                 "q.option_a, q.option_b, q.option_c, q.option_d, q.explanation " +
+                                 "FROM answers a " +
+                                 "LEFT JOIN questions q ON a.question_id = q.id " +
+                                 "WHERE a.submission_id = ?";
+            return queryAnswers(fallbackSql, submissionId);
+        }
+    }
+
+    private List<Answer> queryAnswers(String sql, Integer submissionId) throws SQLException {
         List<Answer> answers = new ArrayList<>();
 
         try (Connection conn = DBUtil.getConnection();
@@ -579,25 +674,56 @@ public class SubmissionDAO {
         result.put("submission", submission);
 
         // Get all questions for this quiz with user's answers
-        String sql = "SELECT q.id, q.question_text, q.image_path, q.option_a, q.option_b, q.option_c, q.option_d, " +
-                     "q.correct_answer, q.question_order, a.selected_answer, a.is_correct " +
-                     "FROM questions q " +
-                     "LEFT JOIN answers a ON q.id = a.question_id AND a.submission_id = ? " +
-                     "WHERE q.quiz_id = ? " +
-                     "ORDER BY q.question_order, q.id";
+        String sqlWithAi = "SELECT q.id, q.question_text, q.image_path, q.option_a, q.option_b, q.option_c, q.option_d, " +
+                           "q.correct_answer, q.question_order, q.question_type, " +
+                           "a.selected_answer, a.is_correct, a.ai_score, a.ai_reason, a.needs_review " +
+                           "FROM questions q " +
+                           "LEFT JOIN answers a ON q.id = a.question_id AND a.submission_id = ? " +
+                           "WHERE q.quiz_id = ? " +
+                           "ORDER BY q.question_order, q.id";
+        String fallbackSql = "SELECT q.id, q.question_text, q.image_path, q.option_a, q.option_b, q.option_c, q.option_d, " +
+                             "q.correct_answer, q.question_order, a.selected_answer, a.is_correct " +
+                             "FROM questions q " +
+                             "LEFT JOIN answers a ON q.id = a.question_id AND a.submission_id = ? " +
+                             "WHERE q.quiz_id = ? " +
+                             "ORDER BY q.question_order, q.id";
 
         List<Map<String, Object>> questionsWithAnswers = new ArrayList<>();
-        int correctCount = 0;
-        int wrongCount = 0;
-        int unansweredCount = 0;
+        int[] counts = new int[3]; // 0=correct, 1=wrong, 2=unanswered
+        try {
+            loadDetailQuestions(sqlWithAi, submissionId, submission.getQuizId(), questionsWithAnswers, counts);
+        } catch (SQLException e) {
+            if (!isUnknownColumnError(e)) {
+                throw e;
+            }
+            questionsWithAnswers.clear();
+            counts[0] = 0; counts[1] = 0; counts[2] = 0;
+            loadDetailQuestions(fallbackSql, submissionId, submission.getQuizId(), questionsWithAnswers, counts);
+        }
 
+        result.put("questions", questionsWithAnswers);
+        result.put("correctCount", counts[0]);
+        result.put("wrongCount", counts[1]);
+        result.put("unansweredCount", counts[2]);
+
+        return result;
+    }
+
+    private void loadDetailQuestions(String sql, Integer submissionId, Integer quizId,
+                                     List<Map<String, Object>> questionsWithAnswers, int[] counts) throws SQLException {
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
 
             stmt.setInt(1, submissionId);
-            stmt.setInt(2, submission.getQuizId());
+            stmt.setInt(2, quizId);
 
             try (ResultSet rs = stmt.executeQuery()) {
+                ResultSetMetaData meta = rs.getMetaData();
+                boolean hasQuestionType = hasColumn(meta, "question_type");
+                boolean hasAiScore = hasColumn(meta, "ai_score");
+                boolean hasAiReason = hasColumn(meta, "ai_reason");
+                boolean hasNeedsReview = hasColumn(meta, "needs_review");
+
                 while (rs.next()) {
                     Map<String, Object> qa = new HashMap<>();
                     qa.put("questionId", rs.getInt("id"));
@@ -616,26 +742,31 @@ public class SubmissionDAO {
                     qa.put("selectedAnswer", selectedAnswer);
                     qa.put("isCorrect", isCorrect);
                     qa.put("answered", selectedAnswer != null);
+                    if (hasQuestionType) {
+                        qa.put("questionType", rs.getString("question_type"));
+                    }
+                    if (hasAiScore && rs.getObject("ai_score") instanceof Number) {
+                        qa.put("aiScore", ((Number) rs.getObject("ai_score")).doubleValue());
+                    }
+                    if (hasAiReason) {
+                        qa.put("aiReason", rs.getString("ai_reason"));
+                    }
+                    if (hasNeedsReview && rs.getObject("needs_review") != null) {
+                        qa.put("needsReview", rs.getBoolean("needs_review"));
+                    }
 
                     if (selectedAnswer == null) {
-                        unansweredCount++;
+                        counts[2]++;
                     } else if (isCorrect != null && isCorrect) {
-                        correctCount++;
+                        counts[0]++;
                     } else {
-                        wrongCount++;
+                        counts[1]++;
                     }
 
                     questionsWithAnswers.add(qa);
                 }
             }
         }
-
-        result.put("questions", questionsWithAnswers);
-        result.put("correctCount", correctCount);
-        result.put("wrongCount", wrongCount);
-        result.put("unansweredCount", unansweredCount);
-
-        return result;
     }
 
     /**
@@ -708,6 +839,9 @@ public class SubmissionDAO {
         }
 
         ResultSetMetaData meta = rs.getMetaData();
+        if (hasColumn(meta, "user_email")) {
+            submission.setUserEmail(rs.getString("user_email"));
+        }
         if (hasColumn(meta, "ai_graded") && rs.getObject("ai_graded") != null) {
             submission.setAiGraded(rs.getBoolean("ai_graded"));
         }
@@ -728,6 +862,15 @@ public class SubmissionDAO {
             }
         }
         return false;
+    }
+
+    private static boolean isUnknownColumnError(SQLException e) {
+        if (e == null) return false;
+        if (e.getErrorCode() == 1054 || "42S22".equals(e.getSQLState())) {
+            return true;
+        }
+        String msg = e.getMessage();
+        return msg != null && msg.toLowerCase(java.util.Locale.ROOT).contains("unknown column");
     }
 
     /**
@@ -1430,13 +1573,36 @@ public class SubmissionDAO {
                 }
             }
 
-            // Step 2: Apply the update
-            String updateSql = "UPDATE answers SET is_correct = ? WHERE submission_id = ? AND question_id = ?";
-            try (PreparedStatement stmt = conn.prepareStatement(updateSql)) {
+            // Step 2: Apply the update (clear needs_review on this answer after teacher review)
+            try (PreparedStatement stmt = conn.prepareStatement(
+                    "UPDATE answers SET is_correct = ?, needs_review = 0 WHERE submission_id = ? AND question_id = ?")) {
                 stmt.setBoolean(1, isCorrect);
                 stmt.setInt(2, submissionId);
                 stmt.setInt(3, questionId);
                 stmt.executeUpdate();
+            } catch (SQLException e) {
+                if (!isUnknownColumnError(e)) {
+                    throw e;
+                }
+                try (PreparedStatement stmt = conn.prepareStatement(
+                        "UPDATE answers SET is_correct = ? WHERE submission_id = ? AND question_id = ?")) {
+                    stmt.setBoolean(1, isCorrect);
+                    stmt.setInt(2, submissionId);
+                    stmt.setInt(3, questionId);
+                    stmt.executeUpdate();
+                }
+            }
+
+            // Step 3: Refresh submissions.needs_review based on remaining flagged answers
+            try (PreparedStatement stmt = conn.prepareStatement(
+                    "UPDATE submissions SET needs_review = EXISTS(SELECT 1 FROM answers WHERE submission_id = ? AND needs_review = 1) WHERE id = ?")) {
+                stmt.setInt(1, submissionId);
+                stmt.setInt(2, submissionId);
+                stmt.executeUpdate();
+            } catch (SQLException e) {
+                if (!isUnknownColumnError(e)) {
+                    throw e;
+                }
             }
 
             conn.commit();
@@ -1531,15 +1697,27 @@ public class SubmissionDAO {
 
     /**
      * Override the score for a submission without touching is_correct / correct_answers.
+     * Clears needs_review because the teacher has manually verified the score.
      * Returns true if the row was updated.
      */
     public boolean overrideScore(Integer submissionId, double newScore) throws SQLException {
-        String sql = "UPDATE submissions SET score = ? WHERE id = ?";
+        String sqlWithReview = "UPDATE submissions SET score = ?, needs_review = 0 WHERE id = ?";
         try (Connection conn = DBUtil.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
+             PreparedStatement stmt = conn.prepareStatement(sqlWithReview)) {
             stmt.setDouble(1, newScore);
             stmt.setInt(2, submissionId);
             return stmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            if (!isUnknownColumnError(e)) {
+                throw e;
+            }
+            String fallbackSql = "UPDATE submissions SET score = ? WHERE id = ?";
+            try (Connection conn = DBUtil.getConnection();
+                 PreparedStatement stmt = conn.prepareStatement(fallbackSql)) {
+                stmt.setDouble(1, newScore);
+                stmt.setInt(2, submissionId);
+                return stmt.executeUpdate() > 0;
+            }
         }
     }
 

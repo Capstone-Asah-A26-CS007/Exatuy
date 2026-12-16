@@ -8,25 +8,44 @@ import com.examora.model.Question;
 import com.examora.model.Quiz;
 import com.examora.model.Submission;
 import com.examora.util.ValidationUtil;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Submission Service - Business logic for quiz submissions
  */
 public class SubmissionService {
+    private static final Logger LOGGER = Logger.getLogger(SubmissionService.class.getName());
+
+    public static final double ESSAY_PASS_SCORE = 60.0;
+    public static final double ESSAY_REVIEW_CONFIDENCE_THRESHOLD = 0.70;
+    public static final double ESSAY_BORDERLINE_LOW = 40.0;
+    public static final double ESSAY_BORDERLINE_HIGH = 70.0;
+    private static final int MAX_ESSAY_ANSWER_LENGTH = 5000;
+
     private SubmissionDAO submissionDAO;
     private QuizDAO quizDAO;
     private QuestionDAO questionDAO;
     private AchievementService achievementService;
+    private AiServiceClient aiServiceClient;
 
     public SubmissionService() {
-        this.submissionDAO = new SubmissionDAO();
-        this.quizDAO = new QuizDAO();
-        this.questionDAO = new QuestionDAO();
-        this.achievementService = new AchievementService();
+        this(new SubmissionDAO(), new QuizDAO(), new QuestionDAO(), new AchievementService(), new AiServiceClient());
+    }
+
+    public SubmissionService(SubmissionDAO submissionDAO, QuizDAO quizDAO, QuestionDAO questionDAO,
+                             AchievementService achievementService, AiServiceClient aiServiceClient) {
+        this.submissionDAO = submissionDAO;
+        this.quizDAO = quizDAO;
+        this.questionDAO = questionDAO;
+        this.achievementService = achievementService;
+        this.aiServiceClient = aiServiceClient;
     }
 
     /**
@@ -206,8 +225,8 @@ public class SubmissionService {
         if (questionId == null || questionId <= 0) {
             throw new ServiceException("Question ID tidak valid");
         }
-        if (!ValidationUtil.isValidAnswer(selectedAnswer)) {
-            throw new ServiceException("Jawaban tidak valid (harus A, B, C, atau D)");
+        if (selectedAnswer == null || selectedAnswer.trim().isEmpty()) {
+            throw new ServiceException("Jawaban tidak boleh kosong");
         }
 
         try {
@@ -231,12 +250,25 @@ public class SubmissionService {
                 throw new ServiceException("Pertanyaan tidak termasuk dalam quiz ini");
             }
 
-            // Calculate correctness
-            boolean isCorrect = selectedAnswer.equalsIgnoreCase(question.getCorrectAnswer());
-
-            // Save answer (will update if exists due to unique constraint)
-            Answer answer = new Answer(submissionId, questionId, selectedAnswer.toUpperCase());
-            answer.setIsCorrect(isCorrect);
+            Answer answer;
+            if (question.isEssay()) {
+                String trimmedAnswer = selectedAnswer.trim();
+                if (trimmedAnswer.length() > MAX_ESSAY_ANSWER_LENGTH) {
+                    throw new ServiceException("Jawaban esai terlalu panjang (maksimal " + MAX_ESSAY_ANSWER_LENGTH + " karakter)");
+                }
+                // Provisional exact-match while in progress; semantic AI grading runs at submit time
+                boolean isCorrect = question.getCorrectAnswer() != null
+                        && trimmedAnswer.equalsIgnoreCase(question.getCorrectAnswer().trim());
+                answer = new Answer(submissionId, questionId, trimmedAnswer);
+                answer.setIsCorrect(isCorrect);
+            } else {
+                if (!ValidationUtil.isValidAnswer(selectedAnswer)) {
+                    throw new ServiceException("Jawaban tidak valid (harus A, B, C, atau D)");
+                }
+                boolean isCorrect = selectedAnswer.equalsIgnoreCase(question.getCorrectAnswer());
+                answer = new Answer(submissionId, questionId, selectedAnswer.toUpperCase());
+                answer.setIsCorrect(isCorrect);
+            }
 
             submissionDAO.saveAnswer(answer);
 
@@ -281,18 +313,39 @@ public class SubmissionService {
                 throw new ServiceException("Quiz sudah disubmit");
             }
 
+            Quiz quiz = quizDAO.findById(submission.getQuizId());
+
             // Get all answers for this submission
             List<Answer> answers = submissionDAO.getAnswers(submissionId);
             int correctCount = 0;
+            double totalScorePoints = 0.0;
+            boolean submissionAiGraded = false;
+            boolean submissionNeedsReview = false;
 
             // Track question statistics
             Map<Integer, Boolean> questionStats = new HashMap<>();
 
             for (Answer answer : answers) {
-                boolean isCorrect = answer.getIsCorrect() != null && answer.getIsCorrect();
+                boolean isCorrect;
+                double questionPoints;
+                if (isEssayAnswer(answer)) {
+                    EssayGradeOutcome outcome = gradeEssayWithFallback(submissionId, answer, quiz);
+                    isCorrect = outcome.correct;
+                    questionPoints = outcome.points;
+                    if (outcome.aiGraded) {
+                        submissionAiGraded = true;
+                    }
+                    if (outcome.needsReview) {
+                        submissionNeedsReview = true;
+                    }
+                } else {
+                    isCorrect = answer.getIsCorrect() != null && answer.getIsCorrect();
+                    questionPoints = isCorrect ? 100.0 : 0.0;
+                }
                 if (isCorrect) {
                     correctCount++;
                 }
+                totalScorePoints += questionPoints;
                 questionStats.put(answer.getQuestionId(), isCorrect);
             }
 
@@ -303,7 +356,7 @@ public class SubmissionService {
             }
 
             // Calculate score (0-100)
-            double score = totalQuestions > 0 ? (correctCount * 100.0 / totalQuestions) : 0;
+            double score = totalQuestions > 0 ? (totalScorePoints / totalQuestions) : 0;
             score = Math.min(100.0, Math.max(0.0, score)); // Ensure score is between 0-100
 
             // Update submission
@@ -313,6 +366,8 @@ public class SubmissionService {
             submission.setSubmittedAt(LocalDateTime.now());
             submission.setTimeSpent(timeSpent != null ? timeSpent : 0);
             submission.setStatus(status); // "completed" or "timeout"
+            submission.setAiGraded(submissionAiGraded);
+            submission.setNeedsReview(submissionNeedsReview);
 
             if (!submissionDAO.update(submission)) {
                 throw new ServiceException("Gagal mengupdate submission");
@@ -330,7 +385,6 @@ public class SubmissionService {
 
             // Check and award achievements (async - don't fail submission if this fails)
             try {
-                Quiz quiz = quizDAO.findById(submission.getQuizId());
                 achievementService.checkAndAwardAchievements(
                     submission.getUserId(),
                     submission.getQuizId(),
@@ -347,6 +401,178 @@ public class SubmissionService {
 
         } catch (SQLException e) {
             throw new ServiceException("Gagal submit quiz: " + e.getMessage(), e);
+        }
+    }
+
+    private boolean isEssayAnswer(Answer answer) {
+        if (answer == null) {
+            return false;
+        }
+        if (answer.isEssay()) {
+            return true;
+        }
+        boolean noOptions = answer.getOptionA() == null || answer.getOptionA().isBlank();
+        String correct = answer.getCorrectAnswer();
+        return noOptions && correct != null && !correct.trim().matches("(?i)[ABCD]");
+    }
+
+    private EssayGradeOutcome gradeEssayWithFallback(Integer submissionId, Answer answer, Quiz quiz) {
+        String studentAnswer = answer.getSelectedAnswer();
+        String correctAnswer = answer.getCorrectAnswer();
+
+        if (studentAnswer == null || studentAnswer.trim().isEmpty()) {
+            answer.setIsCorrect(false);
+            answer.setAiScore(0.0);
+            answer.setAiReason(null);
+            answer.setNeedsReview(false);
+            persistEssayGrading(submissionId, answer);
+            return new EssayGradeOutcome(false, false, 0.0, false);
+        }
+
+        String subject = quiz != null ? quiz.getSubject() : null;
+        String gradeLevel = quiz != null ? quiz.getTargetTag() : null;
+
+        if (aiServiceClient != null) {
+            try {
+                JsonObject resp = aiServiceClient.gradeEssay(
+                        answer.getQuestionText(),
+                        studentAnswer.trim(),
+                        correctAnswer != null ? correctAnswer.trim() : "",
+                        subject,
+                        gradeLevel
+                );
+                Double aiScore = extractScore(resp);
+                if (aiScore != null) {
+                    double clampedScore = Math.min(100.0, Math.max(0.0, aiScore));
+                    String reason = extractString(resp, "reason", "explanation", "feedback");
+                    Double confidence = extractDouble(resp, "confidence");
+                    Boolean explicitNeedsReview = extractBoolean(resp, "needs_review");
+                    Boolean explicitIsCorrect = extractBoolean(resp, "is_correct");
+                    String provider = extractString(resp, "provider");
+                    String degradedReason = extractString(resp, "degraded_reason");
+
+                    boolean isFallbackProvider = "fallback".equalsIgnoreCase(provider)
+                            || (degradedReason != null && !degradedReason.isBlank());
+                    boolean lowConfidence = confidence != null && confidence < ESSAY_REVIEW_CONFIDENCE_THRESHOLD;
+                    boolean borderlineScore = confidence == null && explicitNeedsReview == null
+                            && clampedScore >= ESSAY_BORDERLINE_LOW && clampedScore < ESSAY_BORDERLINE_HIGH;
+                    boolean needsReview = Boolean.TRUE.equals(explicitNeedsReview)
+                            || lowConfidence
+                            || isFallbackProvider
+                            || borderlineScore;
+                    boolean isCorrect = explicitIsCorrect != null
+                            ? explicitIsCorrect
+                            : clampedScore >= ESSAY_PASS_SCORE;
+
+                    answer.setIsCorrect(isCorrect);
+                    answer.setAiScore(Math.round(clampedScore * 100.0) / 100.0);
+                    answer.setAiReason(reason);
+                    answer.setNeedsReview(needsReview);
+                    persistEssayGrading(submissionId, answer);
+                    return new EssayGradeOutcome(true, isCorrect, clampedScore, needsReview);
+                }
+            } catch (Exception e) {
+                LOGGER.log(Level.WARNING,
+                        "AI grade-essay gagal, fallback ke exact-match (submissionId=" + submissionId
+                                + ", questionId=" + answer.getQuestionId() + ")", e);
+            }
+        }
+
+        // Fallback to exact-match string comparison when AI is unreachable or invalid
+        boolean fallbackCorrect = correctAnswer != null
+                && studentAnswer.trim().equalsIgnoreCase(correctAnswer.trim());
+        boolean needsReview = !fallbackCorrect;
+        answer.setIsCorrect(fallbackCorrect);
+        answer.setAiScore(null);
+        answer.setAiReason(null);
+        answer.setNeedsReview(needsReview);
+        persistEssayGrading(submissionId, answer);
+        return new EssayGradeOutcome(false, fallbackCorrect, fallbackCorrect ? 100.0 : 0.0, needsReview);
+    }
+
+    private void persistEssayGrading(Integer submissionId, Answer answer) {
+        try {
+            submissionDAO.updateAnswerAiGrading(
+                    submissionId,
+                    answer.getQuestionId(),
+                    Boolean.TRUE.equals(answer.getIsCorrect()),
+                    answer.getAiScore(),
+                    answer.getAiReason(),
+                    answer.isNeedsReview()
+            );
+        } catch (SQLException e) {
+            LOGGER.log(Level.WARNING,
+                    "Gagal menyimpan metadata penilaian esai (submissionId=" + submissionId
+                            + ", questionId=" + answer.getQuestionId() + ")", e);
+        }
+    }
+
+    private static Double extractScore(JsonObject obj) {
+        Double score = extractDouble(obj, "score");
+        if (score == null) {
+            score = extractDouble(obj, "ai_score");
+        }
+        return score;
+    }
+
+    private static Double extractDouble(JsonObject obj, String key) {
+        if (obj == null || !obj.has(key) || obj.get(key).isJsonNull()) {
+            return null;
+        }
+        JsonElement el = obj.get(key);
+        if (el.isJsonPrimitive() && el.getAsJsonPrimitive().isNumber()) {
+            return el.getAsDouble();
+        }
+        if (el.isJsonPrimitive() && el.getAsJsonPrimitive().isString()) {
+            try {
+                return Double.parseDouble(el.getAsString().trim());
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private static Boolean extractBoolean(JsonObject obj, String key) {
+        if (obj == null || !obj.has(key) || obj.get(key).isJsonNull()) {
+            return null;
+        }
+        JsonElement el = obj.get(key);
+        if (el.isJsonPrimitive() && el.getAsJsonPrimitive().isBoolean()) {
+            return el.getAsBoolean();
+        }
+        return null;
+    }
+
+    private static String extractString(JsonObject obj, String... keys) {
+        if (obj == null) {
+            return null;
+        }
+        for (String key : keys) {
+            if (obj.has(key) && !obj.get(key).isJsonNull()) {
+                JsonElement el = obj.get(key);
+                if (el.isJsonPrimitive()) {
+                    String val = el.getAsString().trim();
+                    if (!val.isEmpty()) {
+                        return val;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static class EssayGradeOutcome {
+        final boolean aiGraded;
+        final boolean correct;
+        final double points;
+        final boolean needsReview;
+
+        EssayGradeOutcome(boolean aiGraded, boolean correct, double points, boolean needsReview) {
+            this.aiGraded = aiGraded;
+            this.correct = correct;
+            this.points = points;
+            this.needsReview = needsReview;
         }
     }
 
@@ -405,6 +631,7 @@ public class SubmissionService {
                     ans.setOptionC(q.getOptionC());
                     ans.setOptionD(q.getOptionD());
                     ans.setExplanation(q.getExplanation());
+                    ans.setQuestionType(q.getQuestionType());
                 }
                 completeAnswers.add(ans);
             }

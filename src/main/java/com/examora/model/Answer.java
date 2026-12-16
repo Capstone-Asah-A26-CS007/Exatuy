@@ -193,8 +193,13 @@ public class Answer {
 
     // Identify essay items even when legacy rows lack question_type metadata.
     public boolean isEssay() {
-        return (questionType != null && questionType.toLowerCase().contains("essay"))
-                || (optionA == null && aiReason != null && !aiReason.isBlank());
+        if (questionType != null && !questionType.isBlank()) {
+            String lower = questionType.toLowerCase(java.util.Locale.ROOT);
+            if (lower.contains("essay") || lower.contains("esai")) {
+                return true;
+            }
+        }
+        return optionA == null && aiReason != null && !aiReason.isBlank();
     }
 
     // Helper method to get option text by letter

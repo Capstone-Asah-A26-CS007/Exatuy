@@ -747,16 +747,16 @@ public class ExamServlet extends HttpServlet {
             response.getWriter().write("{\"success\": false, \"message\": \"Question ID required\"}");
             return;
         }
-        if (selectedAnswer == null || selectedAnswer.isEmpty()) {
+        if (selectedAnswer == null || selectedAnswer.trim().isEmpty()) {
             response.setContentType("application/json");
             response.getWriter().write("{\"success\": false, \"message\": \"Answer required\"}");
             return;
         }
 
-        // Validate answer format
-        if (!selectedAnswer.matches("[ABCD]")) {
+        // Reject overly long answers; question-type specific validation happens in SubmissionService
+        if (selectedAnswer.length() > 5000) {
             response.setContentType("application/json");
-            response.getWriter().write("{\"success\": false, \"message\": \"Invalid answer format\"}");
+            response.getWriter().write("{\"success\": false, \"message\": \"Jawaban terlalu panjang\"}");
             return;
         }
 

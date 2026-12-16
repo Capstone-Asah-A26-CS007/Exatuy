@@ -360,7 +360,23 @@ public class QuestionDAO {
         question.setCorrectAttempts(rs.getInt("correct_attempts"));
         question.setDifficultyIndex(rs.getDouble("difficulty_index"));
 
+        ResultSetMetaData meta = rs.getMetaData();
+        if (hasColumn(meta, "question_type")) {
+            question.setQuestionType(rs.getString("question_type"));
+        }
+
         return question;
+    }
+
+    private static boolean hasColumn(ResultSetMetaData meta, String name) throws SQLException {
+        if (meta == null) return false;
+        int cols = meta.getColumnCount();
+        for (int i = 1; i <= cols; i++) {
+            if (name.equalsIgnoreCase(meta.getColumnLabel(i)) || name.equalsIgnoreCase(meta.getColumnName(i))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ==================== Question Statistics Methods ====================
