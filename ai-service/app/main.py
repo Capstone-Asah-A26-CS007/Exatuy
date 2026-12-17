@@ -25,6 +25,7 @@ from fastapi.responses import JSONResponse
 
 from . import analytics, messaging
 from .config import settings
+from .essay_grading import grade_essay
 from .intent import get_classifier
 from .llm import generate_explanation
 from .rag import get_retriever
@@ -35,6 +36,8 @@ from .schemas import (
     ChatResponse,
     ExplainRequest,
     ExplainResponse,
+    GradeEssayRequest,
+    GradeEssayResponse,
     HealthResponse,
     MessagingWebhookRequest,
     MessagingWebhookResponse,
@@ -141,7 +144,9 @@ def root() -> dict:
             "/health",
             "/api/ai/chat",
             "/api/ai/explain",
+            "/api/ai/grade-essay",
             "/api/ai/sentiment",
+            "/api/ai/sentiment/negative-feedback",
             "/api/ai/webhook/messaging",
             "/api/ai/routes",
             "/api/ds/analytics",
@@ -214,6 +219,216 @@ async def explain(request: ExplainRequest) -> ExplainResponse:
         cached=result.cached,
         degraded_reason=result.degraded_reason,
     )
+
+
+@app.post("/api/ai/grade-essay", response_model=GradeEssayResponse, tags=["ai"], summary="Penilaian esai")
+async def grade_essay_endpoint(request: GradeEssayRequest) -> GradeEssayResponse:
+    return await grade_essay(request)
+
+
+@app.get("/api/ai/sentiment/negative-feedback", tags=["ai"], summary="Daftar ulasan negatif")
+def negative_feedback(
+    limit: int = Query(default=10, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    pagination: str | None = Query(default=None),
+    cursor: str | None = Query(default=None, max_length=2048),
+) -> dict:
+    if pagination not in (None, "cursor"):
+        raise HTTPException(status_code=400, detail="Mode pagination tidak valid")
+    cursor_mode = pagination == "cursor" or cursor is not None
+    if cursor_mode and offset != 0:
+        raise HTTPException(status_code=400, detail="Cursor tidak dapat digunakan bersama offset")
+    if pagination == "cursor" and cursor is not None:
+        raise HTTPException(status_code=400, detail="Gunakan cursor atau pagination=cursor")
+    if cursor_mode:
+        return _negative_feedback_cursor(limit, cursor)
+
+    from .feedback_repository import (
+        MAX_CANDIDATES_PER_REQUEST,
+        SCAN_BATCH_SIZE,
+        FeedbackScanner,
+    )
+
+    predictor = None
+    candidates: list[dict] = []
+    scanned = 0
+    exhausted = False
+    try:
+        with FeedbackScanner() as scanner:
+            while scanned < MAX_CANDIDATES_PER_REQUEST and len(candidates) < offset + limit:
+                batch_limit = min(SCAN_BATCH_SIZE, MAX_CANDIDATES_PER_REQUEST - scanned)
+                batch = scanner.fetch(scanned, batch_limit)
+                if not batch:
+                    exhausted = True
+                    break
+                scanned += len(batch)
+                pending_rows = [
+                    row for row in batch
+                    if row.get("sentiment_label") is None
+                    or (isinstance(row.get("sentiment_label"), str)
+                        and not row["sentiment_label"].strip())
+                ]
+                predicted: list[dict] = []
+                if pending_rows:
+                    try:
+                        if predictor is None:
+                            predictor = get_predictor()
+                        predicted = predictor.predict_many(
+                            [str(row.get("feedback_text") or "") for row in pending_rows]
+                        )["results"]
+                        if len(predicted) != len(pending_rows):
+                            raise ValueError("predictor result count mismatch")
+                    except Exception:
+                        raise HTTPException(
+                            status_code=503, detail="Model sentiment tidak tersedia"
+                        ) from None
+                predicted_iter = iter(predicted)
+                for row in batch:
+                    label = row.get("sentiment_label")
+                    if label is None or (isinstance(label, str) and not label.strip()):
+                        label = next(predicted_iter).get("label")
+                    if isinstance(label, str) and label.strip().lower() in {"negatif", "negative"}:
+                        candidates.append(row)
+                if len(batch) < batch_limit:
+                    exhausted = True
+                    break
+
+            if (not exhausted and scanned < MAX_CANDIDATES_PER_REQUEST
+                    and len(candidates) >= offset + limit):
+                exhausted = not scanner.fetch(scanned, 1)
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=503, detail="Database feedback tidak tersedia") from None
+
+    page_rows = candidates[offset:offset + limit]
+    has_more = len(candidates) > offset + limit or not exhausted
+    return {
+        "items": [
+            {
+                "author": row.get("author") or "Siswa",
+                "rating": row.get("star_rating"),
+                "text": row.get("feedback_text") or "",
+                "createdAt": row["created_at"].isoformat(sep=" ")
+                if hasattr(row.get("created_at"), "isoformat") else row.get("created_at"),
+            }
+            for row in page_rows
+        ],
+        "total": len(candidates),
+        "totalIsExact": exhausted,
+        "hasMore": has_more,
+    }
+
+
+def _negative_feedback_cursor(limit: int, token: str | None) -> dict:
+    from datetime import datetime
+
+    from .feedback_cursor import decode_cursor, encode_cursor, new_cursor_state
+    from .feedback_repository import CURSOR_SCAN_LIMIT, SCAN_BATCH_SIZE, FeedbackScanner
+
+    secret = settings.negative_feedback_cursor_secret.encode("utf-8")
+    if len(secret) < 32:
+        raise HTTPException(status_code=503, detail="Pagination cursor tidak tersedia")
+    try:
+        state = decode_cursor(token, secret) if token is not None else None
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Cursor tidak valid atau kedaluwarsa") from None
+
+    items: list[dict] = []
+    scanned = 0
+    exhausted = False
+    try:
+        with FeedbackScanner() as scanner:
+            if state is None:
+                state = new_cursor_state(scanner.max_id())
+
+            after_created_at = state["after_created_at"]
+            after_id = state["after_id"]
+            while scanned < CURSOR_SCAN_LIMIT and len(items) < limit:
+                batch_limit = min(SCAN_BATCH_SIZE, CURSOR_SCAN_LIMIT - scanned)
+                batch = scanner.fetch_after(state["watermark_id"], after_created_at, after_id, batch_limit)
+                if not batch:
+                    exhausted = True
+                    break
+
+                pending_rows = [
+                    row for row in batch
+                    if row.get("sentiment_label") is None
+                    or (isinstance(row.get("sentiment_label"), str)
+                        and not row["sentiment_label"].strip())
+                ]
+                predicted_by_id: dict[int, str | None] = {}
+                if pending_rows:
+                    try:
+                        predictions = get_predictor().predict_many(
+                            [str(row.get("feedback_text") or "") for row in pending_rows]
+                        )["results"]
+                        if len(predictions) != len(pending_rows):
+                            raise ValueError("predictor result count mismatch")
+                        predicted_by_id = {
+                            int(row["id"]): prediction.get("label")
+                            for row, prediction in zip(pending_rows, predictions)
+                        }
+                    except Exception:
+                        raise HTTPException(
+                            status_code=503, detail="Model sentiment tidak tersedia"
+                        ) from None
+
+                processed_in_batch = 0
+                for row in batch:
+                    label = row.get("sentiment_label")
+                    if label is None or (isinstance(label, str) and not label.strip()):
+                        label = predicted_by_id.get(int(row["id"]))
+
+                    # The cursor advances only through rows whose classification
+                    # has been consumed. Later rows in an already fetched batch
+                    # are fetched again on continuation if the page fills.
+                    after_created_at = row["created_at"]
+                    after_id = int(row["id"])
+                    processed_in_batch += 1
+                    scanned += 1
+                    if isinstance(label, str) and label.strip().lower() in {"negatif", "negative"}:
+                        items.append({
+                            "author": row.get("author") or "Siswa",
+                            "rating": row.get("star_rating"),
+                            "text": row.get("feedback_text") or "",
+                            "createdAt": after_created_at.isoformat(sep=" ")
+                            if isinstance(after_created_at, datetime) else after_created_at,
+                        })
+                        state["total_negative_found"] += 1
+                        if len(items) >= limit:
+                            break
+
+                state["after_created_at"] = after_created_at.isoformat(sep=" ")
+                state["after_id"] = after_id
+                if processed_in_batch < len(batch):
+                    break
+                if len(batch) < batch_limit:
+                    exhausted = True
+                    break
+
+            has_more = False if exhausted else scanner.has_candidates_after(
+                state["watermark_id"], after_created_at, after_id
+            )
+            exhausted = exhausted or not has_more
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=503, detail="Database feedback tidak tersedia") from None
+
+    next_cursor = None
+    if not exhausted:
+        try:
+            next_cursor = encode_cursor(state, secret)
+        except ValueError:
+            raise HTTPException(status_code=503, detail="Pagination cursor tidak tersedia") from None
+    return {
+        "items": items,
+        "total": state["total_negative_found"],
+        "totalIsExact": exhausted,
+        "hasMore": not exhausted,
+        "nextCursor": next_cursor,
+    }
 
 
 @app.post("/api/ai/sentiment", response_model=SentimentResponse, tags=["ai"], summary="Sentimen ulasan")

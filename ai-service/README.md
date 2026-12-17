@@ -148,6 +148,42 @@ mengambil potongan materi IPA.
 }
 ```
 
+### `POST /api/ai/grade-essay` dan `GET /api/ai/sentiment/negative-feedback` (`#37`)
+
+Penilaian menerima `question`, `student_answer`, `correct_answer`, serta `subject`
+dan `grade_level` opsional. Respons Gemini tervalidasi berisi `score` (0–100),
+`confidence` (0–1), `reason`, `provider`, dan `is_correct`. Jika Gemini mati,
+timeout, dibatasi, atau memberi respons tidak valid, respons menggunakan
+`provider: "fallback"`, `score: null`, `confidence: 0`, `needs_review: true`, dan
+`degraded_reason`; Java tetap menjalankan fallback exact-match yang ada.
+
+Negative feedback menerima `limit` (1–100) dan `offset`. Item menyertakan
+`author`, `rating`, `text`, dan `createdAt`, diurutkan terbaru. Label yang sudah
+tersimpan digunakan langsung; label NULL diprediksi oleh model sentiment dalam
+memori tanpa menulis ke database. Pemindaian dilakukan dalam batch maksimal 100
+kandidat pada mode offset dengan batas 10000 kandidat per request. Label NULL
+maupun string kosong diklasifikasikan oleh model yang sama. `total` adalah jumlah
+negatif yang ditemukan sejauh scan; `totalIsExact` menyatakan apakah seluruh
+kandidat sudah diperiksa.
+
+Mode offset tersebut tetap tersedia. Untuk traversal besar, mulai dengan
+`pagination=cursor`, lalu kirim `cursor` dari `nextCursor` pada request berikutnya.
+Mode cursor memakai keyset `created_at DESC, id DESC`, membatasi kandidat per
+request hingga 500 kandidat (batch maksimum 100), dan dapat mengembalikan halaman
+kosong dengan `hasMore=true` jika masih
+ada kandidat yang perlu diklasifikasikan. `total` adalah jumlah negatif kumulatif
+yang sudah ditemukan; nilai ini baru final saat `totalIsExact=true`.
+
+Mode cursor memerlukan `NEGATIVE_FEEDBACK_CURSOR_SECRET` dari environment, berupa
+secret acak minimal 32 byte yang sama pada semua instance FastAPI. Compose hanya
+meneruskan variabel tersebut; operator tetap harus menyediakan nilainya di
+environment deployment atau `.env`. Token ditandatangani HMAC-SHA256, berversi,
+dan kedaluwarsa setelah 30 menit. Watermark `MAX(id)` membatasi traversal secara
+best-effort, bukan snapshot MVCC: transaksi yang sudah memperoleh ID tetapi belum
+commit, explicit ID, perubahan label, atau penghapusan row dapat mengubah record yang
+terlihat antar-request. Jika secret
+tidak tersedia, mode cursor gagal tertutup dengan HTTP 503; mode offset tetap aktif.
+
 ### 3.4 `POST /api/ai/webhook/messaging` — Telegram / WhatsApp (`#22`)
 
 Payload Telegram (diverifikasi lewat header `X-Telegram-Bot-Api-Secret-Token`

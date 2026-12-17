@@ -63,6 +63,7 @@ class Settings:
     mysql_password: str = os.getenv("MYSQL_PASSWORD", "")
     mysql_database: str = os.getenv("MYSQL_DATABASE", "examora_db")
     check_database: bool = _bool("HEALTH_CHECK_DB", False)
+    negative_feedback_cursor_secret: str = os.getenv("NEGATIVE_FEEDBACK_CURSOR_SECRET", "").strip()
 
     @property
     def gemini_enabled(self) -> bool:
