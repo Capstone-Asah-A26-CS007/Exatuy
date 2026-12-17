@@ -23,7 +23,9 @@ def test_root_dan_docs_tersedia(api_client) -> None:
     for path in (
         "/api/ai/chat",
         "/api/ai/explain",
+        "/api/ai/grade-essay",
         "/api/ai/sentiment",
+        "/api/ai/sentiment/negative-feedback",
         "/api/ai/webhook/messaging",
         "/api/ds/analytics",
     ):

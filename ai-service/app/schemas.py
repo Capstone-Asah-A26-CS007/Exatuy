@@ -9,7 +9,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class Intent(str, Enum):
@@ -109,6 +109,31 @@ class ExplainResponse(BaseModel):
     degraded_reason: str | None = Field(
         default=None, description="Alasan fallback statis dipakai (rate limit/timeout)"
     )
+
+
+class GradeEssayRequest(BaseModel):
+    question: str = Field(..., min_length=1, max_length=4000)
+    student_answer: str = Field(..., min_length=1, max_length=12000)
+    # Java sends an empty string when the answer key is absent; accept it so the
+    # service can return its no-score fallback instead of a request validation 422.
+    correct_answer: str = Field(default="", max_length=8000)
+    subject: str | None = Field(default=None, max_length=100)
+    grade_level: str | None = Field(default=None, max_length=30)
+
+    @field_validator("question", "student_answer", "correct_answer", mode="before")
+    @classmethod
+    def trim_text(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
+class GradeEssayResponse(BaseModel):
+    score: float | None = Field(default=None, ge=0.0, le=100.0)
+    confidence: float = Field(..., ge=0.0, le=1.0)
+    reason: str = Field(..., min_length=1, max_length=2000)
+    provider: Literal["gemini", "fallback"]
+    needs_review: bool = False
+    degraded_reason: str | None = None
+    is_correct: bool | None = None
 
 
 # --------------------------------------------------------------------------- #
