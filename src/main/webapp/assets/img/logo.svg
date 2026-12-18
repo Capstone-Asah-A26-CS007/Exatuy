@@ -4,7 +4,7 @@
   <path d="M 25 26 H 57 V 35 H 35 V 44 H 52 V 53 H 35 V 62 H 58 V 71 H 25 Z" fill="#fffef9"/>
   <path d="M 48 56 L 58 66 L 74 44" fill="none" stroke="#e8a33d" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
   <!-- Brand Wordmark -->
-  <text x="104" y="54" font-family="'Nunito', 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif" font-size="42" font-weight="800" fill="#2b2b2b" letter-spacing="-0.5">Exatuy</text>
+  <text x="104" y="54" font-family="'Nunito', 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif" font-size="42" font-weight="800" fill="#3d7ebd" letter-spacing="-0.5">Exatuy</text>
   <circle cx="256" cy="24" r="5" fill="#e8a33d"/>
   <text x="106" y="76" font-family="'Nunito', 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif" font-size="13" font-weight="700" fill="#4a5568" letter-spacing="1.6">PLATFORM EVALUASI BELAJAR</text>
 </svg>
